@@ -69,11 +69,36 @@ export const getWeeksPassed = (dateInput: string | Date): number => {
 };
 
 /**
- * Calculates the ISO 8601 week number for a given date (1-53)
+ * Safely parses a Date or ISO string into a local Date without UTC day shifts
+ */
+export const parseLocalDate = (dateInput: string | Date = new Date()): Date => {
+  if (dateInput instanceof Date) return new Date(dateInput.getTime());
+  if (typeof dateInput === 'string') {
+    const match = dateInput.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (match) {
+      const year = parseInt(match[1], 10);
+      const month = parseInt(match[2], 10) - 1;
+      const day = parseInt(match[3], 10);
+      return new Date(year, month, day);
+    }
+  }
+  return new Date(dateInput);
+};
+
+/**
+ * Calculates the week number for a given date (1-53).
+ * In our church calendar, the service week begins on Sunday (Sunday to Saturday).
+ * Aligning Sunday with Monday-Saturday of the same week ensures Sunday through Saturday share the exact same week number.
  */
 export const getISOWeekNumber = (dateInput: string | Date = new Date()): number => {
-  const d = typeof dateInput === 'string' ? new Date(dateInput) : new Date(dateInput.getTime());
+  const d = parseLocalDate(dateInput);
   d.setHours(0, 0, 0, 0);
+
+  // If Sunday (0), shift by +1 day (to Monday) so it belongs to the same church week
+  if (d.getDay() === 0) {
+    d.setDate(d.getDate() + 1);
+  }
+
   // Thursday in current week decides the year.
   d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7));
   // January 4 is always in week 1.
@@ -91,7 +116,7 @@ export const getISOWeekNumber = (dateInput: string | Date = new Date()): number 
  * Returns the Sunday starting date of the week for a given date
  */
 export const getWeekStartDate = (dateInput: string | Date = new Date()): string => {
-  const d = typeof dateInput === 'string' ? new Date(dateInput) : new Date(dateInput.getTime());
+  const d = parseLocalDate(dateInput);
   const day = d.getDay(); // 0 is Sunday
   const diff = d.getDate() - day;
   const sunday = new Date(d.setDate(diff));

@@ -13,5 +13,9 @@ export const QUERY_KEYS = {
   visits: ['visits'] as const,
   visitsByServant: (servantId: string | number) => ['visits', 'servant', String(servantId)] as const,
   dashboardStats: ['dashboard_stats'] as const,
+  dashboardStatsByServant: (servantId?: string | number) =>
+    servantId ? (['dashboard_stats', 'servant', String(servantId)] as const) : (['dashboard_stats', 'global'] as const),
   redFlags: ['red_flags'] as const,
+  redFlagsByServant: (servantId?: string | number) =>
+    servantId ? (['red_flags', 'servant', String(servantId)] as const) : (['red_flags', 'global'] as const),
 } as const;

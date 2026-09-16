@@ -10,7 +10,8 @@ export const STRINGS = {
   passwordLabel: "كلمة المرور",
   passwordPlaceholder: "••••••••",
   passwordRequiredError: "كلمة المرور مطلوبة",
-  invalidPasswordError: "كلمة المرور غير صحيحة، يرجى التأكد والمحاولة مرة أخرى.",
+  invalidPasswordError:
+    "كلمة المرور غير صحيحة، يرجى التأكد والمحاولة مرة أخرى.",
   loginButton: "دخول للخدمة",
   loggingIn: "جاري التحقق...",
   loginSuccess: "تم تسجيل الدخول بنجاح",
@@ -23,6 +24,7 @@ export const STRINGS = {
   logoutConfirm: "هل أنت متأكد من رغبتك في تسجيل الخروج؟",
 
   // Roles
+  roleSuperAdmin: "المراقب العام",
   roleAdmin: "مسؤول الخدمة",
   roleServant: "خادم",
 
@@ -134,7 +136,7 @@ export const STRINGS = {
   avgMeetingAttendance: "نسبة حضور الاجتماع",
   avgLiturgyAttendance: "نسبة حضور القداس",
   redFlagsCount: "حالات الغياب المتكرر",
-  redFlagsTitle: "المتابعة العاجلة (الإنذار الأحمر)",
+  redFlagsTitle: "المتابعة العاجلة",
   redFlagsSubtitle: "شباب غائبون لأكثر من 3 أسابيع عن الاجتماع أو التناول",
   noRedFlags: "رائع! لا توجد حالات غياب متكرر حالياً.",
   allYouthTitle: "جميع المخدومين",

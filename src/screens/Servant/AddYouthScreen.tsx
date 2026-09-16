@@ -39,6 +39,7 @@ export const AddYouthScreen: React.FC = () => {
   const router = useRouter();
   const { user } = useAuth();
   const servantId = user?.id ?? "";
+  const servantName = user?.name ?? "";
 
   const addYouthMutation = useAddYouth();
 
@@ -71,6 +72,7 @@ export const AddYouthScreen: React.FC = () => {
       notes: "",
       photo_url: "",
       servant_id: servantId,
+      servant_name: servantName,
     },
   });
 
@@ -184,6 +186,7 @@ export const AddYouthScreen: React.FC = () => {
         notes: values.notes || "",
         photo_url: selectedImageBase64 || values.photo_url || "",
         servant_id: servantId,
+        servant_name: servantName,
       });
 
       Alert.alert("نجاح", STRINGS.youthSavedSuccess, [

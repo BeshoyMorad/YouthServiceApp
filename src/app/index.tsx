@@ -15,11 +15,16 @@ export default function IndexGatekeeper() {
     return <Redirect href={APP_ROUTES.auth.login} />;
   }
 
+  // SuperAdmin role -> SuperAdmin dashboard
+  if (user.role === "superAdmin") {
+    return <Redirect href={APP_ROUTES.superAdmin.dashboard} />;
+  }
+
   // Admin role -> Admin dashboard
-  if (user.role === "admin" || user.role === "superAdmin") {
+  if (user.role === "admin") {
     return <Redirect href={APP_ROUTES.admin.dashboard} />;
   }
 
-  // Servant role -> Servant group
-  return <Redirect href={APP_ROUTES.servant.myGroup} />;
+  // Servant role -> Servant dashboard
+  return <Redirect href={APP_ROUTES.servant.dashboard} />;
 }

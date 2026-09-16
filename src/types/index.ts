@@ -1,3 +1,20 @@
+export interface ApiResponse<T> {
+  success: boolean;
+  data?: T;
+  error?: string;
+  message?: string;
+}
+
+export interface AuthContextType {
+  user: UserRecord | null;
+  isLoading: boolean;
+  login: (
+    phone: string,
+    password: string,
+  ) => Promise<{ success: boolean; error?: string }>;
+  logout: () => Promise<void>;
+}
+
 export type UserRole = "superAdmin" | "admin" | "servant";
 
 export interface UserRecord {
@@ -22,10 +39,7 @@ export interface YouthRecord {
   notes?: string;
   photo_url?: string;
   servant_id: string | number;
-
-  // Optional convenience aliases for UI
-  servant_name?: string;
-  servant_phone?: string;
+  servant_name: string;
 }
 
 export interface YouthLog {
@@ -37,11 +51,6 @@ export interface YouthLog {
   behavior: string;
   communion: boolean;
   confession: boolean;
-
-  // Optional convenience fields
-  youth_name?: string;
-  notes?: string;
-  servant_phone?: string;
 }
 
 export interface ServantReport {
@@ -76,23 +85,6 @@ export interface ThirtyDayActivitySummary {
   meetingRate: number;
   communionRate: number;
   recentBehaviors: string[];
-}
-
-export interface ApiResponse<T> {
-  success: boolean;
-  data?: T;
-  error?: string;
-  message?: string;
-}
-
-export interface AuthContextType {
-  user: UserRecord | null;
-  isLoading: boolean;
-  login: (
-    phone: string,
-    password: string,
-  ) => Promise<{ success: boolean; error?: string }>;
-  logout: () => Promise<void>;
 }
 
 export interface RedFlagYouth {

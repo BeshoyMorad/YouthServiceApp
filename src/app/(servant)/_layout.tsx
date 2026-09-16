@@ -33,6 +33,16 @@ export default function ServantTabsLayout() {
       }}
     >
       <Tabs.Screen
+        name="dashboard"
+        options={{
+          title: "لوحة المتابعة",
+          headerTitle: "متابعة مجموعتي",
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="speedometer-outline" color={color} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="my-group"
         options={{
           title: STRINGS.myGroupTitle,

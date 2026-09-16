@@ -1,20 +1,34 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { fetchSheet, postSheet } from '@/api/client';
-import { DB_SHEETS } from '@/constants/api';
-import { QUERY_KEYS } from '@/constants/query-keys';
-import { ServantReport, ApiResponse } from '@/types';
-import { getISOWeekNumber } from '@/utils/date';
-import { generateReportId } from '@/utils/general';
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { fetchSheet, postSheet } from "@/api/client";
+import { DB_SHEETS } from "@/constants/api";
+import { QUERY_KEYS } from "@/constants/query-keys";
+import { ServantReport, ApiResponse } from "@/types";
+import { getISOWeekNumber } from "@/utils/date";
+import { generateReportId } from "@/utils/general";
 
-export const useWeeklyReport = (servantId: string | number | undefined, date: string | Date = new Date()) => {
+export const useAllWeeklyReports = () => {
+  return useQuery<ServantReport[], Error>({
+    queryKey: QUERY_KEYS.servantReports,
+    queryFn: async () => {
+      return fetchSheet<ServantReport>(DB_SHEETS.servantReports);
+    },
+  });
+};
+
+export const useWeeklyReport = (
+  servantId: string | number | undefined,
+  date: string | Date = new Date(),
+) => {
   const weekNum = getISOWeekNumber(date);
-  const expectedId = servantId ? generateReportId(servantId, weekNum) : '';
+  const expectedId = servantId ? generateReportId(servantId, weekNum) : "";
 
   return useQuery<ServantReport | null, Error>({
-    queryKey: QUERY_KEYS.weeklyReport(servantId || '', weekNum),
+    queryKey: QUERY_KEYS.weeklyReport(servantId || "", weekNum),
     queryFn: async () => {
       if (!servantId) return null;
-      const allReports = await fetchSheet<ServantReport>(DB_SHEETS.servantReports);
+      const allReports = await fetchSheet<ServantReport>(
+        DB_SHEETS.servantReports,
+      );
       const report = allReports.find((r) => String(r.id) === expectedId);
       return report || null;
     },
