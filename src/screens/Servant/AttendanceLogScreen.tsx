@@ -3,14 +3,9 @@ import {
   View,
   FlatList,
   StyleSheet,
-  TouchableOpacity,
   Switch,
-  Platform,
   Alert,
 } from "react-native";
-import DateTimePicker, {
-  DateTimePickerChangeEvent,
-} from "@react-native-community/datetimepicker";
 import { useYouthList } from "@/hooks/useYouthList";
 import {
   useAttendanceByDate,
@@ -21,6 +16,7 @@ import { AppCard } from "@/components/AppCard";
 import { AppTextInput } from "@/components/AppTextInput";
 import { AppButton } from "@/components/AppButton";
 import { AppLoader } from "@/components/AppLoader";
+import { AppDatePicker } from "@/components/AppDatePicker";
 import { COLORS } from "@/constants/colors";
 import { STRINGS } from "@/constants/strings";
 import { toISODateString } from "@/utils/date";
@@ -32,7 +28,6 @@ export const AttendanceLogScreen: React.FC = () => {
   const [selectedDate, setSelectedDate] = useState<string>(
     toISODateString(new Date()),
   );
-  const [showDatePicker, setShowDatePicker] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
   // User edits map: tracks local modifications before saving
@@ -98,12 +93,7 @@ export const AttendanceLogScreen: React.FC = () => {
     });
   }, [targetYouthList, searchQuery]);
 
-  const onDateChange = (_: DateTimePickerChangeEvent, newDate: Date) => {
-    setShowDatePicker(Platform.OS === "ios");
-    if (newDate) {
-      setSelectedDate(toISODateString(newDate));
-    }
-  };
+
 
   const handleToggle = (
     youthId: string | number,
@@ -270,25 +260,11 @@ export const AttendanceLogScreen: React.FC = () => {
     <View style={styles.container}>
       {/* Date Header & Selector */}
       <View style={styles.dateBar}>
-        <TouchableOpacity
-          style={styles.dateSelector}
-          onPress={() => setShowDatePicker(true)}
-        >
-          <Ionicons name="calendar" size={20} color={COLORS.primary} />
-          <AppText weight="bold" size={16} color={COLORS.primary}>
-            {selectedDate}
-          </AppText>
-          <Ionicons name="chevron-down" size={16} color={COLORS.primary} />
-        </TouchableOpacity>
-
-        {showDatePicker ? (
-          <DateTimePicker
-            value={new Date(selectedDate)}
-            mode="date"
-            display={Platform.OS === "ios" ? "spinner" : "default"}
-            onValueChange={onDateChange}
-          />
-        ) : null}
+        <AppDatePicker
+          variant="compact"
+          value={selectedDate}
+          onChange={setSelectedDate}
+        />
 
         <AppButton
           title={STRINGS.saveAttendance}

@@ -32,8 +32,6 @@ export const MyGroupScreen: React.FC = () => {
     isRefetching,
   } = useMyGroup(user?.id);
 
-  // TODO: Add edit youth profile
-
   const [searchQuery, setSearchQuery] = useState("");
 
   const filteredYouth = useMemo(() => {

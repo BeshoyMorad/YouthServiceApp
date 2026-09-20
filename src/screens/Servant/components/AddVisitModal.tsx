@@ -10,20 +10,16 @@ import {
   Platform,
   TextInput,
 } from "react-native";
-import DateTimePicker, {
-  DateTimePickerAndroid,
-  DateTimePickerEvent,
-} from "@react-native-community/datetimepicker";
 import { AppText } from "@/components/AppText";
 import { AppCard } from "@/components/AppCard";
 import { AppTextInput } from "@/components/AppTextInput";
 import { AppButton } from "@/components/AppButton";
+import { AppDatePicker } from "@/components/AppDatePicker";
 import { COLORS } from "@/constants/colors";
 import { STRINGS } from "@/constants/strings";
 import { YouthRecord, VisitType, VisitRecord } from "@/types";
 import { useAddVisit, useUpdateVisit } from "@/hooks/useVisits";
 import { useYouthList } from "@/hooks/useYouthList";
-import { toISODateString } from "@/utils/date";
 import { normalizeArabic, generateVisitId } from "@/utils/general";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -50,7 +46,6 @@ export const AddVisitModal: React.FC<AddVisitModalProps> = ({
 
   const [selectedYouthId, setSelectedYouthId] = useState<string | number>("");
   const [visitDate, setVisitDate] = useState<string>("");
-  const [showDatePicker, setShowDatePicker] = useState(false);
   const [visitNotes, setVisitNotes] = useState("");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -79,7 +74,6 @@ export const AddVisitModal: React.FC<AddVisitModalProps> = ({
         setVisitNotes("");
         setSearchScope("myGroup");
       }
-      setShowDatePicker(false);
       setIsDropdownOpen(false);
       setSearchQuery("");
     }
@@ -113,22 +107,7 @@ export const AddVisitModal: React.FC<AddVisitModalProps> = ({
     setSearchQuery("");
   };
 
-  const handleOpenDatePicker = () => {
-    if (Platform.OS === "android") {
-      DateTimePickerAndroid.open({
-        value: visitDate ? new Date(visitDate) : new Date(),
-        onChange: (event: DateTimePickerEvent, selected?: Date) => {
-          if (event.type === "set" && selected) {
-            setVisitDate(toISODateString(selected));
-          }
-        },
-        mode: "date",
-        maximumDate: new Date(),
-      });
-    } else {
-      setShowDatePicker((prev) => !prev);
-    }
-  };
+
 
   const handleSaveVisit = async () => {
     if (!selectedYouthId) {
@@ -428,84 +407,13 @@ export const AddVisitModal: React.FC<AddVisitModalProps> = ({
             </View>
 
             {/* 2. Date Selector Section */}
-            <AppText
-              weight="semiBold"
-              size={13}
-              color={COLORS.textSecondary}
-              style={styles.fieldLabel}
-            >
-              تاريخ الافتقاد:
-            </AppText>
-
-            <TouchableOpacity
-              activeOpacity={0.7}
-              style={styles.selectorButton}
-              onPress={handleOpenDatePicker}
-            >
-              <Ionicons
-                name="calendar-outline"
-                size={18}
-                color={visitDate ? COLORS.primary : COLORS.textMuted}
-              />
-              <View style={styles.selectorTextWrap}>
-                {visitDate ? (
-                  <AppText weight="bold" size={14} color={COLORS.textPrimary}>
-                    {visitDate}
-                  </AppText>
-                ) : (
-                  <AppText size={14} color={COLORS.textMuted}>
-                    اختر تاريخ الافتقاد...
-                  </AppText>
-                )}
-              </View>
-              <Ionicons
-                name="chevron-down"
-                size={18}
-                color={COLORS.textSecondary}
-              />
-            </TouchableOpacity>
-
-            {showDatePicker && Platform.OS === "ios" && (
-              <View style={styles.iosDatePickerCard}>
-                <View style={styles.iosDatePickerHeader}>
-                  <TouchableOpacity
-                    onPress={() => setShowDatePicker(false)}
-                    style={styles.datePickerBtn}
-                  >
-                    <AppText size={13} color={COLORS.danger} weight="bold">
-                      إلغاء
-                    </AppText>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    onPress={() => {
-                      if (!visitDate) {
-                        setVisitDate(toISODateString(new Date()));
-                      }
-                      setShowDatePicker(false);
-                    }}
-                    style={styles.datePickerBtn}
-                  >
-                    <AppText size={13} color={COLORS.primary} weight="bold">
-                      تم
-                    </AppText>
-                  </TouchableOpacity>
-                </View>
-                <DateTimePicker
-                  value={visitDate ? new Date(visitDate) : new Date()}
-                  mode="date"
-                  display="spinner"
-                  themeVariant="light"
-                  textColor="#000000"
-                  maximumDate={new Date()}
-                  onChange={(_, selected) => {
-                    if (selected) {
-                      setVisitDate(toISODateString(selected));
-                    }
-                  }}
-                  style={styles.iosPicker}
-                />
-              </View>
-            )}
+            <AppDatePicker
+              label="تاريخ الافتقاد:"
+              value={visitDate}
+              onChange={setVisitDate}
+              maximumDate={new Date()}
+              placeholder="اختر تاريخ الافتقاد..."
+            />
 
             {/* 3. Visit Notes Section */}
             <View style={styles.notesWrap}>
@@ -719,32 +627,5 @@ const styles = StyleSheet.create({
   },
   modalBtn: {
     flex: 1,
-  },
-  iosDatePickerCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 12,
-    marginTop: 8,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    overflow: "hidden",
-  },
-  iosDatePickerHeader: {
-    flexDirection: "row-reverse",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    backgroundColor: COLORS.background,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  datePickerBtn: {
-    paddingVertical: 2,
-    paddingHorizontal: 6,
-  },
-  iosPicker: {
-    height: 180,
-    width: "100%",
-    backgroundColor: "#FFFFFF",
   },
 });

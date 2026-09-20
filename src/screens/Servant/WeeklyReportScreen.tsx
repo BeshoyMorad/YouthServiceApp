@@ -45,7 +45,8 @@ export const WeeklyReportScreen: React.FC = () => {
     servantIdentifier,
     currentDate,
   );
-  const { data: visitsList } = useVisits(servantIdentifier);
+  const { data: visitsList, isLoading: isVisitsLoading } =
+    useVisits(servantIdentifier);
   const { data: myYouth } = useMyGroup(servantIdentifier);
   const { data: allYouth } = useYouthList();
 
@@ -304,13 +305,13 @@ export const WeeklyReportScreen: React.FC = () => {
       </AppCard>
 
       {/* Home Visits Section */}
-      {/* TODO: Add loading for both visits cards */}
       <AppCard style={styles.sectionCard}>
         <View style={styles.sectionHeaderRow}>
           <View style={styles.sectionTitleRow}>
             <Ionicons name="home" size={18} color={COLORS.primary} />
             <AppText weight="bold" size={16} color={COLORS.textPrimary}>
-              {STRINGS.homeVisitsSection} ({homeVisits.length})
+              {STRINGS.homeVisitsSection}{" "}
+              {isVisitsLoading && !visitsList ? "" : `(${homeVisits.length})`}
             </AppText>
           </View>
 
@@ -325,7 +326,9 @@ export const WeeklyReportScreen: React.FC = () => {
           </TouchableOpacity>
         </View>
 
-        {homeVisits.length === 0 ? (
+        {isVisitsLoading && !visitsList ? (
+          <AppLoader message="جاري تحميل الزيارات المنزلية..." />
+        ) : homeVisits.length === 0 ? (
           <AppText
             size={13}
             color={COLORS.textMuted}
@@ -392,7 +395,8 @@ export const WeeklyReportScreen: React.FC = () => {
           <View style={styles.sectionTitleRow}>
             <Ionicons name="call" size={18} color={COLORS.accentDark} />
             <AppText weight="bold" size={16} color={COLORS.textPrimary}>
-              {STRINGS.phoneVisitsSection} ({phoneVisits.length})
+              {STRINGS.phoneVisitsSection}{" "}
+              {isVisitsLoading && !visitsList ? "" : `(${phoneVisits.length})`}
             </AppText>
           </View>
 
@@ -407,7 +411,9 @@ export const WeeklyReportScreen: React.FC = () => {
           </TouchableOpacity>
         </View>
 
-        {phoneVisits.length === 0 ? (
+        {isVisitsLoading && !visitsList ? (
+          <AppLoader message="جاري تحميل الافتقاد التليفوني..." />
+        ) : phoneVisits.length === 0 ? (
           <AppText
             size={13}
             color={COLORS.textMuted}

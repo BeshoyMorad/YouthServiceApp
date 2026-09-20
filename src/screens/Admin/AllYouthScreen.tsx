@@ -4,7 +4,6 @@ import {
   FlatList,
   StyleSheet,
   TouchableOpacity,
-  Linking,
   RefreshControl,
   Image,
 } from "react-native";
@@ -18,13 +17,14 @@ import { COLORS } from "@/constants/colors";
 import { STRINGS } from "@/constants/strings";
 import { useRouter } from "expo-router";
 import { APP_ROUTES } from "@/navigation/routes";
+import { makePhoneCall } from "@/utils/communication";
 import { YouthRecord } from "@/types";
 import { Ionicons } from "@expo/vector-icons";
 
 export const AllYouthScreen: React.FC = () => {
   const router = useRouter();
-  const { data: youthList, isLoading, refetch, isRefetching } = useYouthList();
   const [searchQuery, setSearchQuery] = useState("");
+  const { data: youthList, isLoading, refetch, isRefetching } = useYouthList();
 
   const filteredYouth = useMemo(() => {
     if (!youthList) return [];
@@ -36,13 +36,6 @@ export const AllYouthScreen: React.FC = () => {
       );
     });
   }, [youthList, searchQuery]);
-
-  // TODO: Replace call with open youth profile
-  const handleCall = (phoneNumber?: string) => {
-    if (phoneNumber) {
-      Linking.openURL(`tel:${phoneNumber}`);
-    }
-  };
 
   const renderYouthItem = ({ item }: { item: YouthRecord }) => {
     const hasPhoto = !!item.photo_url;
@@ -78,7 +71,7 @@ export const AllYouthScreen: React.FC = () => {
 
             <TouchableOpacity
               style={styles.callBtn}
-              onPress={() => handleCall(item.phone)}
+              onPress={() => makePhoneCall(item.phone)}
             >
               <Ionicons name="call" size={16} color={COLORS.textLight} />
             </TouchableOpacity>

@@ -1,5 +1,5 @@
 import React from "react";
-import { View, StyleSheet, TouchableOpacity, Linking } from "react-native";
+import { View, StyleSheet, TouchableOpacity } from "react-native";
 import { useAuth } from "@/context/AuthContext";
 import { useMyGroup } from "@/hooks/useMyGroup";
 import { useYouthList } from "@/hooks/useYouthList";
@@ -14,6 +14,11 @@ import {
   formatBirthdayDisplay,
   isBirthdayThisMonth,
 } from "@/utils/date";
+import {
+  makePhoneCall,
+  openWhatsApp,
+  getBirthdayWishMessage,
+} from "@/utils/communication";
 import { Ionicons } from "@expo/vector-icons";
 
 interface BirthdayPerson {
@@ -33,33 +38,14 @@ export const BirthdaysWidget: React.FC<BirthdaysWidgetProps> = ({ mode }) => {
   const { user } = useAuth();
 
   // Call hooks unconditionally at top level
-  const { data: myYouth } = useMyGroup(user?.id);
-  const { data: allYouth } = useYouthList();
-  const { data: allUsers } = useUsers();
+  const { data: myYouth = [] } = useMyGroup(user?.id);
+  const { data: allYouth = [] } = useYouthList();
+  const { data: allUsers = [] } = useUsers();
 
   // superAdmin does not see birthdays at all
   if (user?.role === "superAdmin") {
     return null;
   }
-
-  const handleCall = (phone?: string) => {
-    if (phone) {
-      Linking.openURL(`tel:${phone}`);
-    }
-  };
-
-  const handleWhatsApp = (phone?: string) => {
-    if (phone) {
-      const clean = phone.replace(/\D/g, "");
-      const international = clean.startsWith("0")
-        ? "20" + clean.slice(1)
-        : clean;
-      const msg = `كل سنة وانت طيب يغالي وعقبال سنين كتير مع حبايبك وصحابك🎉🎂❤️`;
-      Linking.openURL(
-        `https://wa.me/${international}?text=${encodeURIComponent(msg)}`,
-      );
-    }
-  };
 
   // Compile list of candidates based on mode
   const candidates: BirthdayPerson[] = [];
@@ -200,7 +186,7 @@ export const BirthdaysWidget: React.FC<BirthdaysWidgetProps> = ({ mode }) => {
                   <View style={styles.actionsRow}>
                     <TouchableOpacity
                       style={[styles.actionBtn, styles.callBtn]}
-                      onPress={() => handleCall(item.phone)}
+                      onPress={() => makePhoneCall(item.phone)}
                     >
                       <Ionicons
                         name="call"
@@ -211,7 +197,9 @@ export const BirthdaysWidget: React.FC<BirthdaysWidgetProps> = ({ mode }) => {
 
                     <TouchableOpacity
                       style={[styles.actionBtn, styles.whatsappBtn]}
-                      onPress={() => handleWhatsApp(item.phone)}
+                      onPress={() =>
+                        openWhatsApp(item.phone, getBirthdayWishMessage())
+                      }
                     >
                       <Ionicons
                         name="logo-whatsapp"

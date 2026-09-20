@@ -5,7 +5,6 @@ import {
   StyleSheet,
   RefreshControl,
   TouchableOpacity,
-  Linking,
   ScrollView,
 } from "react-native";
 import { useAuth } from "@/context/AuthContext";
@@ -20,6 +19,7 @@ import { AppLoader } from "@/components/AppLoader";
 import { COLORS } from "@/constants/colors";
 import { ServantReport, UserRecord, VisitRecord } from "@/types";
 import { getISOWeekNumber } from "@/utils/date";
+import { makePhoneCall, openWhatsApp } from "@/utils/communication";
 import { Ionicons } from "@expo/vector-icons";
 
 export const AllServantsReportsScreen: React.FC = () => {
@@ -182,23 +182,11 @@ export const AllServantsReportsScreen: React.FC = () => {
     return map;
   }, [allVisits]);
 
-  const handleCall = (phone?: string) => {
-    if (phone) {
-      Linking.openURL(`tel:${phone}`);
-    }
-  };
-
   const handleWhatsAppReminder = (phone?: string) => {
-    if (phone) {
-      const clean = phone.replace(/\D/g, "");
-      const international = clean.startsWith("0")
-        ? "20" + clean.slice(1)
-        : clean;
-      const msg = `مساء الخير يغالي اخبارك ايه، استاذنك تسجل التقرير الاسبوعي بتاعك عشان المتابعة.`;
-      Linking.openURL(
-        `https://wa.me/${international}?text=${encodeURIComponent(msg)}`,
-      );
-    }
+    openWhatsApp(
+      phone,
+      "مساء الخير يغالي اخبارك ايه، استاذنك تسجل التقرير الاسبوعي بتاعك عشان المتابعة.",
+    );
   };
 
   // Guard clause for authorized roles
@@ -402,7 +390,7 @@ export const AllServantsReportsScreen: React.FC = () => {
           <View style={styles.contactRow}>
             <TouchableOpacity
               style={styles.callButton}
-              onPress={() => handleCall(servant.phone)}
+              onPress={() => makePhoneCall(servant.phone)}
             >
               <Ionicons name="call" size={14} color={COLORS.primary} />
               <AppText size={12} weight="bold" color={COLORS.primary}>
@@ -456,7 +444,7 @@ export const AllServantsReportsScreen: React.FC = () => {
         <View style={styles.pendingActionsRow}>
           <TouchableOpacity
             style={[styles.actionBtn, styles.callActionBtn]}
-            onPress={() => handleCall(item.phone)}
+            onPress={() => makePhoneCall(item.phone)}
           >
             <Ionicons name="call" size={14} color={COLORS.primary} />
             <AppText size={12} weight="bold" color={COLORS.primary}>

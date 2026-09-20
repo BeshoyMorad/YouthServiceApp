@@ -5,7 +5,6 @@ import {
   StyleSheet,
   TouchableOpacity,
   RefreshControl,
-  Linking,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
@@ -20,6 +19,7 @@ import { BirthdaysWidget } from "@/components/BirthdaysWidget";
 import { COLORS } from "@/constants/colors";
 import { APP_ROUTES } from "@/navigation/routes";
 import { getISOWeekNumber } from "@/utils/date";
+import { makePhoneCall, openWhatsApp } from "@/utils/communication";
 import { RedFlagYouth } from "@/types";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -52,23 +52,11 @@ export const ServantDashboard: React.FC = () => {
     await Promise.all([refetchStats(), refetchRedFlags()]);
   };
 
-  const handleCall = (phoneNumber?: string) => {
-    if (phoneNumber) {
-      Linking.openURL(`tel:${phoneNumber}`);
-    }
-  };
-
-  const handleWhatsApp = (phoneNumber?: string) => {
-    if (phoneNumber) {
-      const clean = phoneNumber.replace(/\D/g, "");
-      const international = clean.startsWith("0")
-        ? "20" + clean.slice(1)
-        : clean;
-      const defaultMsg = `ايه الاخبار يا صاحبي وحشتنا في الكنيسة والاجتماع، بنطمن عليك!`;
-      const textParam = `?text=${encodeURIComponent(defaultMsg)}`;
-      Linking.openURL(`https://wa.me/${international}${textParam}`);
-    }
-  };
+  const handleWhatsApp = (phoneNumber?: string) =>
+    openWhatsApp(
+      phoneNumber,
+      "ايه الاخبار يا صاحبي وحشتنا في الكنيسة والاجتماع، بنطمن عليك!",
+    );
 
   if (isLoading && !stats) {
     return <AppLoader fullScreen message="جاري تجهيز لوحة المتابعة..." />;
@@ -336,7 +324,7 @@ export const ServantDashboard: React.FC = () => {
                 <>
                   <TouchableOpacity
                     style={[styles.contactButton, styles.callButton]}
-                    onPress={() => handleCall(item.youth.phone)}
+                    onPress={() => makePhoneCall(item.youth.phone)}
                   >
                     <Ionicons name="call" size={16} color={COLORS.textLight} />
                     <AppText size={13} weight="bold" color={COLORS.textLight}>

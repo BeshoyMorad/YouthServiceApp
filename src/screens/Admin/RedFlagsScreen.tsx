@@ -5,7 +5,6 @@ import {
   StyleSheet,
   RefreshControl,
   TouchableOpacity,
-  Linking,
 } from "react-native";
 import { useRedFlags } from "@/hooks/useRedFlags";
 import { AppText } from "@/components/AppText";
@@ -14,30 +13,18 @@ import { AppBadge } from "@/components/AppBadge";
 import { AppLoader } from "@/components/AppLoader";
 import { COLORS } from "@/constants/colors";
 import { STRINGS } from "@/constants/strings";
+import { makePhoneCall, openWhatsApp } from "@/utils/communication";
 import { RedFlagYouth } from "@/types";
 import { Ionicons } from "@expo/vector-icons";
 
 export const RedFlagsScreen: React.FC = () => {
   const { data: redFlags, isLoading, refetch, isRefetching } = useRedFlags();
 
-  const handleCall = (phoneNumber?: string) => {
-    if (phoneNumber) {
-      Linking.openURL(`tel:${phoneNumber}`);
-    }
-  };
-
-  const handleWhatsApp = (phoneNumber?: string) => {
-    if (phoneNumber) {
-      const clean = phoneNumber.replace(/\D/g, "");
-      const international = clean.startsWith("0")
-        ? "20" + clean.slice(1)
-        : clean;
-      const msg = `ايه الاخبار يا صاحبي وحشتنا في الكنيسة والاجتماع، بنطمن عليك!`;
-      Linking.openURL(
-        `https://wa.me/${international}?text=${encodeURIComponent(msg)}`,
-      );
-    }
-  };
+  const handleWhatsApp = (phoneNumber?: string) =>
+    openWhatsApp(
+      phoneNumber,
+      "ايه الاخبار يا صاحبي وحشتنا في الكنيسة والاجتماع، بنطمن عليك!",
+    );
 
   const renderRedFlagCard = ({ item }: { item: RedFlagYouth }) => {
     const { youth, flagReason } = item;
@@ -77,7 +64,7 @@ export const RedFlagsScreen: React.FC = () => {
         <View style={styles.cardActionsRow}>
           <TouchableOpacity
             style={[styles.contactButton, styles.callButton]}
-            onPress={() => handleCall(item.youth.phone)}
+            onPress={() => makePhoneCall(item.youth.phone)}
           >
             <Ionicons name="call" size={15} color={COLORS.textLight} />
             <AppText size={12} weight="bold" color={COLORS.textLight}>

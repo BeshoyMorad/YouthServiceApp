@@ -23,6 +23,7 @@ import { STRINGS } from "@/constants/strings";
 import { APP_ROUTES } from "@/navigation/routes";
 import { formatArabicDate, toISODateString } from "@/utils/date";
 import { calculate30DaySummary } from "@/utils/general";
+import { makePhoneCall, openWhatsApp } from "@/utils/communication";
 import { YouthLog } from "@/types";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -42,22 +43,6 @@ export const YouthProfileScreen: React.FC = () => {
   const thirtyDaySummary = useMemo(() => {
     return calculate30DaySummary(logs || []);
   }, [logs]);
-
-  const handleCall = (phoneNumber?: string) => {
-    if (phoneNumber) {
-      Linking.openURL(`tel:${phoneNumber}`);
-    }
-  };
-
-  const handleWhatsApp = (phoneNumber?: string) => {
-    if (phoneNumber) {
-      const clean = phoneNumber.replace(/\D/g, "");
-      const international = clean.startsWith("0")
-        ? "20" + clean.slice(1)
-        : clean;
-      Linking.openURL(`https://wa.me/${international}`);
-    }
-  };
 
   const handleOpenMap = (gpsLocation?: string) => {
     if (gpsLocation) {
@@ -212,13 +197,13 @@ export const YouthProfileScreen: React.FC = () => {
               <View style={styles.buttonsGroup}>
                 <TouchableOpacity
                   style={[styles.actionIconBtn, styles.callBtn]}
-                  onPress={() => handleCall(youth.phone)}
+                  onPress={() => makePhoneCall(youth.phone)}
                 >
                   <Ionicons name="call" size={16} color={COLORS.textLight} />
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.actionIconBtn, styles.waBtn]}
-                  onPress={() => handleWhatsApp(youth.phone)}
+                  onPress={() => openWhatsApp(youth.phone)}
                 >
                   <Ionicons
                     name="logo-whatsapp"
@@ -241,13 +226,13 @@ export const YouthProfileScreen: React.FC = () => {
               <View style={styles.buttonsGroup}>
                 <TouchableOpacity
                   style={[styles.actionIconBtn, styles.callBtn]}
-                  onPress={() => handleCall(youth.father_phone)}
+                  onPress={() => makePhoneCall(youth.father_phone)}
                 >
                   <Ionicons name="call" size={16} color={COLORS.textLight} />
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.actionIconBtn, styles.waBtn]}
-                  onPress={() => handleWhatsApp(youth.father_phone)}
+                  onPress={() => openWhatsApp(youth.father_phone)}
                 >
                   <Ionicons
                     name="logo-whatsapp"
@@ -270,13 +255,13 @@ export const YouthProfileScreen: React.FC = () => {
               <View style={styles.buttonsGroup}>
                 <TouchableOpacity
                   style={[styles.actionIconBtn, styles.callBtn]}
-                  onPress={() => handleCall(youth.mother_phone)}
+                  onPress={() => makePhoneCall(youth.mother_phone)}
                 >
                   <Ionicons name="call" size={16} color={COLORS.textLight} />
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.actionIconBtn, styles.waBtn]}
-                  onPress={() => handleWhatsApp(youth.mother_phone)}
+                  onPress={() => openWhatsApp(youth.mother_phone)}
                 >
                   <Ionicons
                     name="logo-whatsapp"
