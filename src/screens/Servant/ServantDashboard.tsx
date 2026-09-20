@@ -16,6 +16,7 @@ import { AppText } from "@/components/AppText";
 import { AppCard } from "@/components/AppCard";
 import { AppBadge } from "@/components/AppBadge";
 import { AppLoader } from "@/components/AppLoader";
+import { BirthdaysWidget } from "@/components/BirthdaysWidget";
 import { COLORS } from "@/constants/colors";
 import { APP_ROUTES } from "@/navigation/routes";
 import { getISOWeekNumber } from "@/utils/date";
@@ -282,6 +283,9 @@ export const ServantDashboard: React.FC = () => {
           </AppText>
         </TouchableOpacity>
       </View>
+
+      {/* Birthdays Widget (Servant's Group) */}
+      <BirthdaysWidget mode="servant" />
 
       {/* Group-Specific Red Flags Section */}
       <View style={styles.redFlagsHeaderRow}>

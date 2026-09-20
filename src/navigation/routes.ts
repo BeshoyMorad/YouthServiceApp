@@ -14,6 +14,7 @@ export const APP_ROUTES = {
     profile: "/(servant)/profile" as const,
     addYouth: "/(servant)/add-youth" as const,
     youthProfile: (id: string | number) => `/(servant)/youth/${id}` as const,
+    editYouth: (id: string | number) => `/(servant)/youth/${id}/edit` as const,
   },
   admin: {
     root: "/(admin)/dashboard" as const,
@@ -25,6 +26,8 @@ export const APP_ROUTES = {
     redFlags: "/(admin)/red-flags" as const,
     allYouth: "/(admin)/all-youth" as const,
     profile: "/(admin)/profile" as const,
+    youthProfile: (id: string | number) => `/(admin)/youth/${id}` as const,
+    editYouth: (id: string | number) => `/(admin)/youth/${id}/edit` as const,
   },
   superAdmin: {
     root: "/(superAdmin)/dashboard" as const,

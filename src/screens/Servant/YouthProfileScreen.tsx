@@ -6,10 +6,13 @@ import {
   TouchableOpacity,
   Linking,
   Image,
+  Alert,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useAuth } from "@/context/AuthContext";
 import { useYouthList } from "@/hooks/useYouthList";
 import { useYouthLogs } from "@/hooks/useYouthLogs";
+import { useDeleteYouth } from "@/hooks/useAddYouth";
 import { AppText } from "@/components/AppText";
 import { AppCard } from "@/components/AppCard";
 import { AppBadge } from "@/components/AppBadge";
@@ -17,6 +20,7 @@ import { AppButton } from "@/components/AppButton";
 import { AppLoader } from "@/components/AppLoader";
 import { COLORS } from "@/constants/colors";
 import { STRINGS } from "@/constants/strings";
+import { APP_ROUTES } from "@/navigation/routes";
 import { formatArabicDate, toISODateString } from "@/utils/date";
 import { calculate30DaySummary } from "@/utils/general";
 import { YouthLog } from "@/types";
@@ -25,9 +29,11 @@ import { Ionicons } from "@expo/vector-icons";
 export const YouthProfileScreen: React.FC = () => {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { user } = useAuth();
 
   const { data: youthList, isLoading: isYouthLoading } = useYouthList();
   const { data: logs, isLoading: isLogsLoading } = useYouthLogs(id);
+  const deleteYouthMutation = useDeleteYouth();
 
   const youth = useMemo(() => {
     return youthList?.find((y) => String(y.id) === String(id));
@@ -59,6 +65,43 @@ export const YouthProfileScreen: React.FC = () => {
         `https://www.google.com/maps/search/?api=1&query=${gpsLocation}`,
       );
     }
+  };
+
+  const handleDeleteYouth = () => {
+    if (!youth) return;
+    Alert.alert(
+      "تأكيد حذف المخدوم",
+      `هل أنت متأكد من رغبتك في حذف بيانات "${youth.name}" نهائياً من الخدمة؟`,
+      [
+        { text: "إلغاء", style: "cancel" },
+        {
+          text: "حذف",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await deleteYouthMutation.mutateAsync({
+                id: youth.id,
+                servant_id: youth.servant_id,
+              });
+              Alert.alert("تم الحذف", "تم حذف بيانات المخدوم بنجاح.", [
+                {
+                  text: "حسناً",
+                  onPress: () => {
+                    router.replace(
+                      user?.role === "admin"
+                        ? APP_ROUTES.admin.myGroup
+                        : APP_ROUTES.servant.myGroup,
+                    );
+                  },
+                },
+              ]);
+            } catch {
+              Alert.alert("خطأ", "تعذر حذف المخدوم، يرجى المحاولة مرة أخرى.");
+            }
+          },
+        },
+      ],
+    );
   };
 
   if (isYouthLoading || isLogsLoading) {
@@ -260,6 +303,44 @@ export const YouthProfileScreen: React.FC = () => {
             </AppText>
           </View>
         ) : null}
+
+        {/* Profile Management Actions */}
+        {user?.role !== "superAdmin" && (
+          <View style={styles.profileManageRow}>
+            <TouchableOpacity
+              style={styles.editProfileBtn}
+              onPress={() =>
+                router.push(
+                  user?.role === "admin"
+                    ? APP_ROUTES.admin.editYouth(youth.id)
+                    : APP_ROUTES.servant.editYouth(youth.id),
+                )
+              }
+            >
+              <Ionicons
+                name="create-outline"
+                size={16}
+                color={COLORS.primary}
+              />
+              <AppText size={13} weight="bold" color={COLORS.primary}>
+                تعديل البيانات
+              </AppText>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.deleteProfileBtn}
+              onPress={handleDeleteYouth}
+              disabled={deleteYouthMutation.isPending}
+            >
+              <Ionicons name="trash-outline" size={16} color={COLORS.danger} />
+              <AppText size={13} weight="bold" color={COLORS.danger}>
+                {deleteYouthMutation.isPending
+                  ? "جاري الحذف..."
+                  : "حذف المخدوم"}
+              </AppText>
+            </TouchableOpacity>
+          </View>
+        )}
       </AppCard>
 
       {/* 30-Day Activity Summary Card (Module 4 Requirement) */}
@@ -471,14 +552,6 @@ export const YouthProfileScreen: React.FC = () => {
                 </AppText>
               </View>
             ) : null}
-
-            {log.notes ? (
-              <View style={styles.logNotes}>
-                <AppText size={13} color={COLORS.textSecondary}>
-                  💬 {log.notes}
-                </AppText>
-              </View>
-            ) : null}
           </AppCard>
         ))
       )}
@@ -603,6 +676,39 @@ const styles = StyleSheet.create({
   notesText: {
     marginTop: 4,
     lineHeight: 18,
+  },
+  profileManageRow: {
+    flexDirection: "row-reverse",
+    gap: 10,
+    marginTop: 14,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+    width: "100%",
+  },
+  editProfileBtn: {
+    flex: 1,
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 10,
+    backgroundColor: COLORS.primaryBackground,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+  },
+  deleteProfileBtn: {
+    flex: 1,
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 10,
+    backgroundColor: COLORS.dangerLight + "20",
+    borderWidth: 1,
+    borderColor: COLORS.danger,
   },
   summaryCard: {
     borderRadius: 18,

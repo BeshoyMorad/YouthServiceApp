@@ -15,6 +15,7 @@ import { AppText } from "@/components/AppText";
 import { AppCard } from "@/components/AppCard";
 import { AppLoader } from "@/components/AppLoader";
 import { AppBadge } from "@/components/AppBadge";
+import { BirthdaysWidget } from "@/components/BirthdaysWidget";
 import { COLORS } from "@/constants/colors";
 import { STRINGS } from "@/constants/strings";
 import { APP_ROUTES } from "@/navigation/routes";
@@ -252,6 +253,25 @@ export const DashboardScreen: React.FC = () => {
                 ]}
               />
             </View>
+
+            <TouchableOpacity
+              style={{
+                flexDirection: "row-reverse",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 6,
+                marginTop: 12,
+                paddingTop: 10,
+                borderTopWidth: 1,
+                borderTopColor: COLORS.border,
+              }}
+              onPress={() => router.push(APP_ROUTES.admin.servantReports as any)}
+            >
+              <AppText size={13} weight="bold" color={COLORS.primary}>
+                استعراض تقارير كل الخدام
+              </AppText>
+              <Ionicons name="chevron-back" size={16} color={COLORS.primary} />
+            </TouchableOpacity>
           </AppCard>
 
           {/* KPI Cards Grid */}
@@ -437,6 +457,9 @@ export const DashboardScreen: React.FC = () => {
               </View>
             </View>
           </AppCard>
+
+          {/* Birthdays Widget (Service-wide for Admin) */}
+          <BirthdaysWidget mode="admin" />
         </View>
       ) : (
         /* ================= MY SERVICE TAB (HYBRID) ================= */

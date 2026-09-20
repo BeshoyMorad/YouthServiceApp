@@ -12,8 +12,9 @@ import {
   useWeeklyReport,
   useUpsertWeeklyReport,
 } from "@/hooks/useWeeklyReport";
-import { useVisits } from "@/hooks/useVisits";
+import { useVisits, useDeleteVisit } from "@/hooks/useVisits";
 import { useMyGroup } from "@/hooks/useMyGroup";
+import { useYouthList } from "@/hooks/useYouthList";
 import { AddVisitModal } from "./components/AddVisitModal";
 import { AppText } from "@/components/AppText";
 import { AppCard } from "@/components/AppCard";
@@ -46,9 +47,11 @@ export const WeeklyReportScreen: React.FC = () => {
   );
   const { data: visitsList } = useVisits(servantIdentifier);
   const { data: myYouth } = useMyGroup(servantIdentifier);
+  const { data: allYouth } = useYouthList();
 
   // Mutations
   const upsertReportMutation = useUpsertWeeklyReport();
+  const deleteVisitMutation = useDeleteVisit();
 
   // Local user edits for personal prep
   const [userEdits, setUserEdits] = useState<Partial<ServantReport>>({});
@@ -75,6 +78,8 @@ export const WeeklyReportScreen: React.FC = () => {
   // Visit Modal State
   const [modalVisible, setModalVisible] = useState(false);
   const [visitType, setVisitType] = useState<"home" | "phone">("home");
+  const [selectedVisitForEdit, setSelectedVisitForEdit] =
+    useState<VisitRecord | null>(null);
 
   const handleToggle = (field: keyof ServantReport) => {
     setUserEdits((prev) => ({
@@ -98,17 +103,51 @@ export const WeeklyReportScreen: React.FC = () => {
   };
 
   const handleOpenAddVisit = (type: "home" | "phone") => {
+    setSelectedVisitForEdit(null);
     setVisitType(type);
     setModalVisible(true);
   };
 
-  // TODO: Add edit and delete features for visits
+  const handleOpenEditVisit = (visit: VisitRecord) => {
+    setSelectedVisitForEdit(visit);
+    setVisitType(visit.type);
+    setModalVisible(true);
+  };
+
+  const handleDeleteVisit = (visit: VisitRecord) => {
+    const youthName = getYouthName(visit.youth_id);
+    Alert.alert(
+      "تأكيد حذف الافتقاد",
+      `هل أنت متأكد من رغبتك في حذف هذا الافتقاد لـ "${youthName}"؟`,
+      [
+        { text: "إلغاء", style: "cancel" },
+        {
+          text: "حذف",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await deleteVisitMutation.mutateAsync({
+                id: visit.id,
+                servant_id: servantIdentifier,
+              });
+              Alert.alert("نجاح", "تم حذف الافتقاد بنجاح.");
+            } catch (error) {
+              console.error("[WeeklyReportScreen] Delete visit error:", error);
+              Alert.alert("خطأ", "تعذر حذف الافتقاد، يرجى المحاولة مرة أخرى.");
+            }
+          },
+        },
+      ],
+    );
+  };
+
   const homeVisits = (visitsList || []).filter((v) => v.type === "home");
   const phoneVisits = (visitsList || []).filter((v) => v.type === "phone");
 
-  // TODO: save my group in store and make map with id to name
   const getYouthName = (youthId: string | number) => {
-    const found = myYouth?.find((y) => String(y.id) === String(youthId));
+    const found =
+      myYouth?.find((y) => String(y.id) === String(youthId)) ||
+      allYouth?.find((y) => String(y.id) === String(youthId));
     return found ? found.name : `مخدوم #${youthId}`;
   };
 
@@ -265,6 +304,7 @@ export const WeeklyReportScreen: React.FC = () => {
       </AppCard>
 
       {/* Home Visits Section */}
+      {/* TODO: Add loading for both visits cards */}
       <AppCard style={styles.sectionCard}>
         <View style={styles.sectionHeaderRow}>
           <View style={styles.sectionTitleRow}>
@@ -298,13 +338,40 @@ export const WeeklyReportScreen: React.FC = () => {
           homeVisits.map((v: VisitRecord) => (
             <View key={v.id} style={styles.visitItem}>
               <View style={styles.visitItemHeader}>
-                <AppText weight="bold" size={14} color={COLORS.textPrimary}>
-                  {getYouthName(v.youth_id)}
-                </AppText>
+                <View style={styles.visitYouthNameRow}>
+                  <AppText weight="bold" size={14} color={COLORS.textPrimary}>
+                    {getYouthName(v.youth_id)}
+                  </AppText>
+                  <AppText size={12} color={COLORS.textMuted}>
+                    • {toISODateString(new Date(v.date))}
+                  </AppText>
+                </View>
 
-                <AppText size={12} color={COLORS.textMuted}>
-                  {toISODateString(new Date(v.date))}
-                </AppText>
+                <View style={styles.visitActionButtons}>
+                  <TouchableOpacity
+                    style={styles.visitActionIconBtn}
+                    onPress={() => handleOpenEditVisit(v)}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  >
+                    <Ionicons
+                      name="pencil-outline"
+                      size={16}
+                      color={COLORS.primary}
+                    />
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={styles.visitActionIconBtn}
+                    onPress={() => handleDeleteVisit(v)}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  >
+                    <Ionicons
+                      name="trash-outline"
+                      size={16}
+                      color={COLORS.danger}
+                    />
+                  </TouchableOpacity>
+                </View>
               </View>
 
               <AppText
@@ -353,13 +420,40 @@ export const WeeklyReportScreen: React.FC = () => {
           phoneVisits.map((v: VisitRecord) => (
             <View key={v.id} style={styles.visitItem}>
               <View style={styles.visitItemHeader}>
-                <AppText weight="bold" size={14} color={COLORS.textPrimary}>
-                  {getYouthName(v.youth_id)}
-                </AppText>
+                <View style={styles.visitYouthNameRow}>
+                  <AppText weight="bold" size={14} color={COLORS.textPrimary}>
+                    {getYouthName(v.youth_id)}
+                  </AppText>
+                  <AppText size={12} color={COLORS.textMuted}>
+                    • {toISODateString(new Date(v.date))}
+                  </AppText>
+                </View>
 
-                <AppText size={12} color={COLORS.textMuted}>
-                  {toISODateString(new Date(v.date))}
-                </AppText>
+                <View style={styles.visitActionButtons}>
+                  <TouchableOpacity
+                    style={styles.visitActionIconBtn}
+                    onPress={() => handleOpenEditVisit(v)}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  >
+                    <Ionicons
+                      name="pencil-outline"
+                      size={16}
+                      color={COLORS.primary}
+                    />
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={styles.visitActionIconBtn}
+                    onPress={() => handleDeleteVisit(v)}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  >
+                    <Ionicons
+                      name="trash-outline"
+                      size={16}
+                      color={COLORS.danger}
+                    />
+                  </TouchableOpacity>
+                </View>
               </View>
 
               <AppText
@@ -374,13 +468,17 @@ export const WeeklyReportScreen: React.FC = () => {
         )}
       </AppCard>
 
-      {/* Add Visit Modal */}
+      {/* Add / Edit Visit Modal */}
       <AddVisitModal
         visible={modalVisible}
-        onClose={() => setModalVisible(false)}
+        onClose={() => {
+          setModalVisible(false);
+          setSelectedVisitForEdit(null);
+        }}
         visitType={visitType}
         servantId={servantIdentifier}
         myYouth={myYouth || []}
+        initialVisit={selectedVisitForEdit}
       />
     </ScrollView>
   );
@@ -485,6 +583,20 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 4,
+  },
+  visitYouthNameRow: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 6,
+    flex: 1,
+  },
+  visitActionButtons: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 8,
+  },
+  visitActionIconBtn: {
+    padding: 4,
   },
   visitNotes: {
     textAlign: "right",

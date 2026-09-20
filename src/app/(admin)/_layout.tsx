@@ -1,9 +1,13 @@
-import { Tabs } from "expo-router";
+import { Tabs, useRouter } from "expo-router";
 import { COLORS } from "@/constants/colors";
+import { STRINGS } from "@/constants/strings";
+import { APP_ROUTES } from "@/navigation/routes";
 import { Ionicons } from "@expo/vector-icons";
-import { Platform } from "react-native";
+import { Platform, TouchableOpacity, I18nManager } from "react-native";
 
 export default function AdminTabsLayout() {
+  const router = useRouter();
+
   return (
     <Tabs
       screenOptions={{
@@ -36,7 +40,7 @@ export default function AdminTabsLayout() {
         name="dashboard"
         options={{
           title: "لوحة المتابعة",
-          headerTitle: "نظام إدارة خدمة الشباب",
+          headerTitle: "لوحة المتابعة",
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="stats-chart" color={color} size={size} />
           ),
@@ -96,6 +100,60 @@ export default function AdminTabsLayout() {
           title: "تقريري الأسبوعي",
           headerTitle: "تسجيل التقرير الأسبوعي",
           href: null,
+        }}
+      />
+      <Tabs.Screen
+        name="servant-reports"
+        options={{
+          title: "تقارير الخدام",
+          headerTitle: "متابعة تقارير الخدام",
+          href: null,
+        }}
+      />
+      <Tabs.Screen
+        name="youth/[id]/index"
+        options={{
+          title: STRINGS.youthProfileTabTitle,
+          headerTitle: STRINGS.youthProfileTitle,
+          href: null,
+          tabBarStyle: { display: "none" },
+          headerLeft: () => (
+            <TouchableOpacity
+              onPress={() => {
+                router.replace(APP_ROUTES.admin.myGroup);
+              }}
+              style={{ paddingHorizontal: 16 }}
+            >
+              <Ionicons
+                name={I18nManager.isRTL ? "chevron-forward" : "chevron-back"}
+                size={24}
+                color={COLORS.primary}
+              />
+            </TouchableOpacity>
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="youth/[id]/edit"
+        options={{
+          title: "تعديل بيانات المخدوم",
+          headerTitle: "تعديل بيانات المخدوم",
+          href: null,
+          tabBarStyle: { display: "none" },
+          headerLeft: () => (
+            <TouchableOpacity
+              onPress={() => {
+                router.replace(APP_ROUTES.admin.myGroup);
+              }}
+              style={{ paddingHorizontal: 16 }}
+            >
+              <Ionicons
+                name={I18nManager.isRTL ? "chevron-forward" : "chevron-back"}
+                size={24}
+                color={COLORS.primary}
+              />
+            </TouchableOpacity>
+          ),
         }}
       />
     </Tabs>

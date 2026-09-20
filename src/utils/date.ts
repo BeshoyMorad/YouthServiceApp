@@ -134,3 +134,69 @@ export const isWithinLast30Days = (dateInput: string | Date): boolean => {
   const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
   return diffMs >= 0 && diffMs <= thirtyDaysMs;
 };
+
+/**
+ * Checks whether a birthdate falls in the current calendar month
+ */
+export const isBirthdayThisMonth = (birthdate: string | Date): boolean => {
+  const d = parseLocalDate(birthdate);
+  if (isNaN(d.getTime())) return false;
+  const currentMonth = new Date().getMonth();
+  return d.getMonth() === currentMonth;
+};
+
+/**
+ * Calculates days remaining until next birthday (0 means today)
+ */
+export const getDaysUntilBirthday = (birthdate: string | Date): number => {
+  const bdate = parseLocalDate(birthdate);
+  if (isNaN(bdate.getTime())) return 999;
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  let nextBday = new Date(today.getFullYear(), bdate.getMonth(), bdate.getDate());
+  nextBday.setHours(0, 0, 0, 0);
+
+  if (nextBday.getTime() < today.getTime()) {
+    nextBday = new Date(today.getFullYear() + 1, bdate.getMonth(), bdate.getDate());
+    nextBday.setHours(0, 0, 0, 0);
+  }
+
+  const diffMs = nextBday.getTime() - today.getTime();
+  return Math.round(diffMs / (1000 * 60 * 60 * 24));
+};
+
+/**
+ * Calculates current age in years
+ */
+export const getAge = (birthdate: string | Date): number => {
+  const bdate = parseLocalDate(birthdate);
+  if (isNaN(bdate.getTime())) return 0;
+
+  const today = new Date();
+  let age = today.getFullYear() - bdate.getFullYear();
+  const mDiff = today.getMonth() - bdate.getMonth();
+
+  if (mDiff < 0 || (mDiff === 0 && today.getDate() < bdate.getDate())) {
+    age--;
+  }
+
+  return Math.max(0, age);
+};
+
+/**
+ * Friendly birthday date string (e.g., "اليوم 🎉", "غداً", "15 سبتمبر")
+ */
+export const formatBirthdayDisplay = (birthdate: string | Date): string => {
+  const days = getDaysUntilBirthday(birthdate);
+  if (days === 0) return "اليوم 🎉";
+  if (days === 1) return "غداً";
+  if (days === 2) return "بعد يومين";
+  if (days <= 10) return `بعد ${days} أيام`;
+
+  const d = parseLocalDate(birthdate);
+  const day = d.getDate();
+  const month = ARABIC_MONTHS[d.getMonth()];
+  return `${day} ${month}`;
+};

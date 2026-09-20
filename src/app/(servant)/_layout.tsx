@@ -1,9 +1,13 @@
-import { Tabs } from "expo-router";
+import { Tabs, useRouter } from "expo-router";
 import { COLORS } from "@/constants/colors";
 import { Ionicons } from "@expo/vector-icons";
 import { STRINGS } from "@/constants/strings";
+import { APP_ROUTES } from "@/navigation/routes";
+import { TouchableOpacity, I18nManager } from "react-native";
 
 export default function ServantTabsLayout() {
+  const router = useRouter();
+
   return (
     <Tabs
       screenOptions={{
@@ -88,6 +92,21 @@ export default function ServantTabsLayout() {
           title: STRINGS.addYouthTabTitle,
           headerTitle: STRINGS.addYouthTitle,
           href: null,
+          tabBarStyle: { display: "none" },
+          headerLeft: () => (
+            <TouchableOpacity
+              onPress={() => {
+                router.replace(APP_ROUTES.servant.myGroup);
+              }}
+              style={{ paddingHorizontal: 16 }}
+            >
+              <Ionicons
+                name={I18nManager.isRTL ? "chevron-forward" : "chevron-back"}
+                size={24}
+                color={COLORS.primary}
+              />
+            </TouchableOpacity>
+          ),
         }}
       />
       <Tabs.Screen
@@ -96,6 +115,44 @@ export default function ServantTabsLayout() {
           title: STRINGS.youthProfileTabTitle,
           headerTitle: STRINGS.youthProfileTitle,
           href: null,
+          tabBarStyle: { display: "none" },
+          headerLeft: () => (
+            <TouchableOpacity
+              onPress={() => {
+                router.replace(APP_ROUTES.servant.myGroup);
+              }}
+              style={{ paddingHorizontal: 16 }}
+            >
+              <Ionicons
+                name={I18nManager.isRTL ? "chevron-forward" : "chevron-back"}
+                size={24}
+                color={COLORS.primary}
+              />
+            </TouchableOpacity>
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="youth/[id]/edit"
+        options={{
+          title: "تعديل بيانات المخدوم",
+          headerTitle: "تعديل بيانات المخدوم",
+          href: null,
+          tabBarStyle: { display: "none" },
+          headerLeft: () => (
+            <TouchableOpacity
+              onPress={() => {
+                router.replace(APP_ROUTES.servant.myGroup);
+              }}
+              style={{ paddingHorizontal: 16 }}
+            >
+              <Ionicons
+                name={I18nManager.isRTL ? "chevron-forward" : "chevron-back"}
+                size={24}
+                color={COLORS.primary}
+              />
+            </TouchableOpacity>
+          ),
         }}
       />
     </Tabs>

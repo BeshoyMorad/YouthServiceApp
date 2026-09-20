@@ -43,22 +43,22 @@ export default function SuperAdminTabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="all-youth"
-        options={{
-          title: "كل الشباب",
-          headerTitle: "دليل الشباب العام",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="people-outline" color={color} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
         name="red-flags"
         options={{
           title: "إنذارات الغياب",
           headerTitle: "حالات الغياب العامة",
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="warning-outline" color={color} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="reports"
+        options={{
+          title: "تقارير الخدام",
+          headerTitle: "متابعة تقارير الخدام",
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="document-outline" color={color} size={size} />
           ),
         }}
       />

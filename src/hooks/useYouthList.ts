@@ -10,3 +10,16 @@ export const useYouthList = () => {
     queryFn: () => fetchSheet<YouthRecord>(DB_SHEETS.youth),
   });
 };
+
+export const useYouthById = (id: string | number | undefined) => {
+  return useQuery<YouthRecord | null, Error>({
+    queryKey: QUERY_KEYS.youthById(id || ''),
+    queryFn: async () => {
+      if (!id) return null;
+      const list = await fetchSheet<YouthRecord>(DB_SHEETS.youth);
+      return list.find((y) => String(y.id) === String(id)) || null;
+    },
+    enabled: !!id,
+  });
+};
+

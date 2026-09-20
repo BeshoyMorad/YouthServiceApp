@@ -1,10 +1,10 @@
-import axios, { AxiosError, AxiosInstance } from "axios";
+import { create, AxiosError, AxiosInstance } from "axios";
 import { API_CONFIG, DB_SHEETS, SheetName } from "@/constants/api";
 import { ApiResponse } from "@/types";
 import { STRINGS } from "@/constants/strings";
 
 // Create central Axios instance
-export const apiClient: AxiosInstance = axios.create({
+export const apiClient: AxiosInstance = create({
   baseURL: API_CONFIG.BASE_URL,
   timeout: API_CONFIG.TIMEOUT_MS,
   headers: {
@@ -91,6 +91,34 @@ export const postSheet = async <T, R = T>(
     return { success: true };
   } catch (error) {
     console.error(`[API] Error posting to sheet ${sheetName}:`, error);
+    throw error;
+  }
+};
+
+/**
+ * Delete a record from a Google Sheet by ID
+ */
+export const deleteSheet = async <R = unknown>(
+  sheetName: SheetName | string,
+  id: string | number,
+): Promise<ApiResponse<R>> => {
+  try {
+    const payload = JSON.stringify({
+      action: "delete",
+      sheet: sheetName,
+      id: id,
+      data: { id: id },
+    });
+
+    const response = await apiClient.post<ApiResponse<R>>("", payload);
+
+    if (response.data) {
+      return response.data;
+    }
+
+    return { success: true };
+  } catch (error) {
+    console.error(`[API] Error deleting from sheet ${sheetName}:`, error);
     throw error;
   }
 };

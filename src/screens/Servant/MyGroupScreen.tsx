@@ -55,7 +55,13 @@ export const MyGroupScreen: React.FC = () => {
     return (
       <TouchableOpacity
         activeOpacity={0.85}
-        onPress={() => router.push(APP_ROUTES.servant.youthProfile(item.id))}
+        onPress={() =>
+          router.push(
+            user?.role === "admin"
+              ? APP_ROUTES.admin.youthProfile(item.id)
+              : APP_ROUTES.servant.youthProfile(item.id),
+          )
+        }
       >
         <AppCard style={styles.card}>
           <View style={styles.cardHeader}>

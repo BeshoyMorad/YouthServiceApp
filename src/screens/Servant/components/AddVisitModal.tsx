@@ -11,7 +11,8 @@ import {
   TextInput,
 } from "react-native";
 import DateTimePicker, {
-  DateTimePickerChangeEvent,
+  DateTimePickerAndroid,
+  DateTimePickerEvent,
 } from "@react-native-community/datetimepicker";
 import { AppText } from "@/components/AppText";
 import { AppCard } from "@/components/AppCard";
@@ -19,8 +20,9 @@ import { AppTextInput } from "@/components/AppTextInput";
 import { AppButton } from "@/components/AppButton";
 import { COLORS } from "@/constants/colors";
 import { STRINGS } from "@/constants/strings";
-import { YouthRecord, VisitType } from "@/types";
-import { useAddVisit } from "@/hooks/useVisits";
+import { YouthRecord, VisitType, VisitRecord } from "@/types";
+import { useAddVisit, useUpdateVisit } from "@/hooks/useVisits";
+import { useYouthList } from "@/hooks/useYouthList";
 import { toISODateString } from "@/utils/date";
 import { normalizeArabic, generateVisitId } from "@/utils/general";
 import { Ionicons } from "@expo/vector-icons";
@@ -31,6 +33,7 @@ interface AddVisitModalProps {
   visitType: VisitType;
   servantId: string | number;
   myYouth: YouthRecord[];
+  initialVisit?: VisitRecord | null;
 }
 
 export const AddVisitModal: React.FC<AddVisitModalProps> = ({
@@ -39,8 +42,11 @@ export const AddVisitModal: React.FC<AddVisitModalProps> = ({
   visitType,
   servantId,
   myYouth,
+  initialVisit,
 }) => {
   const addVisitMutation = useAddVisit();
+  const updateVisitMutation = useUpdateVisit();
+  const { data: allYouthList = [] } = useYouthList();
 
   const [selectedYouthId, setSelectedYouthId] = useState<string | number>("");
   const [visitDate, setVisitDate] = useState<string>("");
@@ -48,34 +54,58 @@ export const AddVisitModal: React.FC<AddVisitModalProps> = ({
   const [visitNotes, setVisitNotes] = useState("");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchScope, setSearchScope] = useState<"myGroup" | "all">("myGroup");
 
-  // Reset state whenever modal is opened
+  // Reset or pre-fill state whenever modal visibility or initialVisit changes
   const [prevVisible, setPrevVisible] = useState(visible);
-  if (prevVisible !== visible) {
+  const [prevInitialVisitId, setPrevInitialVisitId] = useState<string | null>(null);
+
+  const currentInitialVisitId = initialVisit?.id || null;
+  if (prevVisible !== visible || prevInitialVisitId !== currentInitialVisitId) {
     setPrevVisible(visible);
+    setPrevInitialVisitId(currentInitialVisitId);
     if (visible) {
-      setSelectedYouthId("");
-      setVisitDate("");
+      if (initialVisit) {
+        setSelectedYouthId(initialVisit.youth_id);
+        setVisitDate(initialVisit.date);
+        setVisitNotes(initialVisit.notes || "");
+        const inMyGroup = myYouth.some(
+          (y) => String(y.id) === String(initialVisit.youth_id),
+        );
+        setSearchScope(inMyGroup ? "myGroup" : "all");
+      } else {
+        setSelectedYouthId("");
+        setVisitDate("");
+        setVisitNotes("");
+        setSearchScope("myGroup");
+      }
       setShowDatePicker(false);
-      setVisitNotes("");
       setIsDropdownOpen(false);
       setSearchQuery("");
     }
   }
 
-  // Selected youth object
+  // Selected youth object - looks in myYouth or allYouthList
   const selectedYouth = useMemo(() => {
-    return myYouth.find((y) => String(y.id) === String(selectedYouthId));
-  }, [myYouth, selectedYouthId]);
+    return (
+      myYouth.find((y) => String(y.id) === String(selectedYouthId)) ||
+      allYouthList.find((y) => String(y.id) === String(selectedYouthId))
+    );
+  }, [myYouth, allYouthList, selectedYouthId]);
+
+  // Base list depending on searchScope
+  const activeYouthList = useMemo(() => {
+    return searchScope === "all" ? allYouthList : myYouth;
+  }, [searchScope, allYouthList, myYouth]);
 
   // Filter youth based on search query (Arabic normalization)
   const filteredYouth = useMemo(() => {
-    if (!searchQuery.trim()) return myYouth;
+    if (!searchQuery.trim()) return activeYouthList;
     const normalizedQuery = normalizeArabic(searchQuery);
-    return myYouth.filter((y) =>
+    return activeYouthList.filter((y) =>
       normalizeArabic(y.name).includes(normalizedQuery),
     );
-  }, [myYouth, searchQuery]);
+  }, [activeYouthList, searchQuery]);
 
   const handleSelectYouth = (youthId: string | number) => {
     setSelectedYouthId(youthId);
@@ -83,10 +113,20 @@ export const AddVisitModal: React.FC<AddVisitModalProps> = ({
     setSearchQuery("");
   };
 
-  const onDateChange = (_: DateTimePickerChangeEvent, selected?: Date) => {
-    setShowDatePicker(Platform.OS === "ios");
-    if (selected) {
-      setVisitDate(toISODateString(selected));
+  const handleOpenDatePicker = () => {
+    if (Platform.OS === "android") {
+      DateTimePickerAndroid.open({
+        value: visitDate ? new Date(visitDate) : new Date(),
+        onChange: (event: DateTimePickerEvent, selected?: Date) => {
+          if (event.type === "set" && selected) {
+            setVisitDate(toISODateString(selected));
+          }
+        },
+        mode: "date",
+        maximumDate: new Date(),
+      });
+    } else {
+      setShowDatePicker((prev) => !prev);
     }
   };
 
@@ -105,17 +145,29 @@ export const AddVisitModal: React.FC<AddVisitModalProps> = ({
     }
 
     try {
-      await addVisitMutation.mutateAsync({
-        id: generateVisitId(selectedYouthId, visitType, visitDate),
-        youth_id: selectedYouthId,
-        servant_id: servantId,
-        type: visitType,
-        date: visitDate,
-        notes: visitNotes.trim(),
-      });
-
-      onClose();
-      Alert.alert("نجاح", "تم تسجيل الافتقاد بنجاح!");
+      if (initialVisit) {
+        await updateVisitMutation.mutateAsync({
+          ...initialVisit,
+          youth_id: selectedYouthId,
+          servant_id: servantId,
+          type: visitType,
+          date: visitDate,
+          notes: visitNotes.trim(),
+        });
+        onClose();
+        Alert.alert("نجاح", "تم تحديث بيانات الافتقاد بنجاح!");
+      } else {
+        await addVisitMutation.mutateAsync({
+          id: generateVisitId(selectedYouthId, visitType, visitDate),
+          youth_id: selectedYouthId,
+          servant_id: servantId,
+          type: visitType,
+          date: visitDate,
+          notes: visitNotes.trim(),
+        });
+        onClose();
+        Alert.alert("نجاح", "تم تسجيل الافتقاد بنجاح!");
+      }
     } catch (error) {
       console.error("[AddVisitModal] Save visit error:", error);
       Alert.alert("خطأ", "حدث خطأ أثناء حفظ الافتقاد، يرجى المحاولة مرة أخرى.");
@@ -137,9 +189,13 @@ export const AddVisitModal: React.FC<AddVisitModalProps> = ({
             align="center"
             style={styles.modalTitle}
           >
-            {visitType === "home"
-              ? "تسجيل زيارة منزلية"
-              : "تسجيل افتقاد تليفوني"}
+            {initialVisit
+              ? visitType === "home"
+                ? "تعديل زيارة منزلية"
+                : "تعديل افتقاد تليفوني"
+              : visitType === "home"
+                ? "تسجيل زيارة منزلية"
+                : "تسجيل افتقاد تليفوني"}
           </AppText>
 
           {/* Scrollable Form Body to prevent overflows */}
@@ -192,6 +248,14 @@ export const AddVisitModal: React.FC<AddVisitModalProps> = ({
                           </AppText>
                         </View>
                       ) : null}
+                      {selectedYouth.servant_name &&
+                      String(selectedYouth.servant_id) !== String(servantId) ? (
+                        <View style={styles.servantBadge}>
+                          <AppText size={10} color={COLORS.textSecondary}>
+                            {`خادم: ${selectedYouth.servant_name}`}
+                          </AppText>
+                        </View>
+                      ) : null}
                     </View>
                   ) : (
                     <AppText size={14} color={COLORS.textMuted}>
@@ -207,9 +271,52 @@ export const AddVisitModal: React.FC<AddVisitModalProps> = ({
                 />
               </TouchableOpacity>
 
-              {/* Dropdown Menu with Search */}
+              {/* Dropdown Menu with Scope Tabs & Search */}
               {isDropdownOpen && (
                 <View style={styles.dropdownMenu}>
+                  {/* Scope Tabs: My Group vs All Youth */}
+                  <View style={styles.scopeTabs}>
+                    <TouchableOpacity
+                      style={[
+                        styles.scopeTab,
+                        searchScope === "myGroup" && styles.scopeTabActive,
+                      ]}
+                      onPress={() => setSearchScope("myGroup")}
+                    >
+                      <AppText
+                        size={12}
+                        weight={searchScope === "myGroup" ? "bold" : "regular"}
+                        color={
+                          searchScope === "myGroup"
+                            ? COLORS.primary
+                            : COLORS.textSecondary
+                        }
+                      >
+                        مجموعتي ({myYouth.length})
+                      </AppText>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={[
+                        styles.scopeTab,
+                        searchScope === "all" && styles.scopeTabActive,
+                      ]}
+                      onPress={() => setSearchScope("all")}
+                    >
+                      <AppText
+                        size={12}
+                        weight={searchScope === "all" ? "bold" : "regular"}
+                        color={
+                          searchScope === "all"
+                            ? COLORS.primary
+                            : COLORS.textSecondary
+                        }
+                      >
+                        كل المخدومين ({allYouthList.length})
+                      </AppText>
+                    </TouchableOpacity>
+                  </View>
+
                   {/* Search Bar */}
                   <View style={styles.searchBar}>
                     <Ionicons
@@ -220,7 +327,11 @@ export const AddVisitModal: React.FC<AddVisitModalProps> = ({
                     />
                     <TextInput
                       style={styles.searchInput}
-                      placeholder="بحث بالاسم..."
+                      placeholder={
+                        searchScope === "all"
+                          ? "بحث في كل المخدومين بالاسم..."
+                          : "بحث في مجموعتي بالاسم..."
+                      }
                       placeholderTextColor={COLORS.textMuted}
                       value={searchQuery}
                       onChangeText={setSearchQuery}
@@ -291,11 +402,21 @@ export const AddVisitModal: React.FC<AddVisitModalProps> = ({
                               >
                                 {youth.name}
                               </AppText>
-                              {youth.grade ? (
-                                <AppText size={11} color={COLORS.textSecondary}>
-                                  {youth.grade}
-                                </AppText>
-                              ) : null}
+                              <View style={styles.dropdownItemSubRow}>
+                                {youth.grade ? (
+                                  <AppText
+                                    size={11}
+                                    color={COLORS.textSecondary}
+                                  >
+                                    {youth.grade}
+                                  </AppText>
+                                ) : null}
+                                {searchScope === "all" && youth.servant_name ? (
+                                  <AppText size={11} color={COLORS.primary}>
+                                    {` • خادم: ${youth.servant_name}`}
+                                  </AppText>
+                                ) : null}
+                              </View>
                             </View>
                           </TouchableOpacity>
                         );
@@ -319,7 +440,7 @@ export const AddVisitModal: React.FC<AddVisitModalProps> = ({
             <TouchableOpacity
               activeOpacity={0.7}
               style={styles.selectorButton}
-              onPress={() => setShowDatePicker(true)}
+              onPress={handleOpenDatePicker}
             >
               <Ionicons
                 name="calendar-outline"
@@ -344,14 +465,46 @@ export const AddVisitModal: React.FC<AddVisitModalProps> = ({
               />
             </TouchableOpacity>
 
-            {showDatePicker && (
-              <DateTimePicker
-                value={visitDate ? new Date(visitDate) : new Date()}
-                mode="date"
-                display={Platform.OS === "ios" ? "spinner" : "default"}
-                maximumDate={new Date()}
-                onValueChange={onDateChange}
-              />
+            {showDatePicker && Platform.OS === "ios" && (
+              <View style={styles.iosDatePickerCard}>
+                <View style={styles.iosDatePickerHeader}>
+                  <TouchableOpacity
+                    onPress={() => setShowDatePicker(false)}
+                    style={styles.datePickerBtn}
+                  >
+                    <AppText size={13} color={COLORS.danger} weight="bold">
+                      إلغاء
+                    </AppText>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => {
+                      if (!visitDate) {
+                        setVisitDate(toISODateString(new Date()));
+                      }
+                      setShowDatePicker(false);
+                    }}
+                    style={styles.datePickerBtn}
+                  >
+                    <AppText size={13} color={COLORS.primary} weight="bold">
+                      تم
+                    </AppText>
+                  </TouchableOpacity>
+                </View>
+                <DateTimePicker
+                  value={visitDate ? new Date(visitDate) : new Date()}
+                  mode="date"
+                  display="spinner"
+                  themeVariant="light"
+                  textColor="#000000"
+                  maximumDate={new Date()}
+                  onChange={(_, selected) => {
+                    if (selected) {
+                      setVisitDate(toISODateString(selected));
+                    }
+                  }}
+                  style={styles.iosPicker}
+                />
+              </View>
             )}
 
             {/* 3. Visit Notes Section */}
@@ -378,10 +531,10 @@ export const AddVisitModal: React.FC<AddVisitModalProps> = ({
               style={styles.modalBtn}
             />
             <AppButton
-              title={STRINGS.saveVisit}
+              title={initialVisit ? "حفظ التعديلات" : STRINGS.saveVisit}
               variant="primary"
               size="medium"
-              loading={addVisitMutation.isPending}
+              loading={addVisitMutation.isPending || updateVisitMutation.isPending}
               onPress={handleSaveVisit}
               style={styles.modalBtn}
             />
@@ -453,6 +606,14 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: 8,
   },
+  servantBadge: {
+    backgroundColor: COLORS.background,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
   dropdownMenu: {
     marginTop: 6,
     backgroundColor: COLORS.card,
@@ -465,6 +626,26 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 8,
     elevation: 4,
+  },
+  scopeTabs: {
+    flexDirection: "row-reverse",
+    backgroundColor: COLORS.background,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+    padding: 4,
+    gap: 6,
+  },
+  scopeTab: {
+    flex: 1,
+    paddingVertical: 6,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 8,
+  },
+  scopeTabActive: {
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.primaryLight + "40",
   },
   searchBar: {
     flexDirection: "row-reverse",
@@ -490,7 +671,7 @@ const styles = StyleSheet.create({
     padding: 4,
   },
   dropdownList: {
-    maxHeight: 150,
+    maxHeight: 180,
   },
   dropdownItem: {
     flexDirection: "row-reverse",
@@ -512,6 +693,12 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "flex-end",
   },
+  dropdownItemSubRow: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 4,
+    marginTop: 2,
+  },
   emptyListWrap: {
     padding: 16,
   },
@@ -532,5 +719,32 @@ const styles = StyleSheet.create({
   },
   modalBtn: {
     flex: 1,
+  },
+  iosDatePickerCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 12,
+    marginTop: 8,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    overflow: "hidden",
+  },
+  iosDatePickerHeader: {
+    flexDirection: "row-reverse",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    backgroundColor: COLORS.background,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  datePickerBtn: {
+    paddingVertical: 2,
+    paddingHorizontal: 6,
+  },
+  iosPicker: {
+    height: 180,
+    width: "100%",
+    backgroundColor: "#FFFFFF",
   },
 });

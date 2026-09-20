@@ -16,10 +16,13 @@ import { AppTextInput } from "@/components/AppTextInput";
 import { AppLoader } from "@/components/AppLoader";
 import { COLORS } from "@/constants/colors";
 import { STRINGS } from "@/constants/strings";
+import { useRouter } from "expo-router";
+import { APP_ROUTES } from "@/navigation/routes";
 import { YouthRecord } from "@/types";
 import { Ionicons } from "@expo/vector-icons";
 
 export const AllYouthScreen: React.FC = () => {
+  const router = useRouter();
   const { data: youthList, isLoading, refetch, isRefetching } = useYouthList();
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -45,38 +48,43 @@ export const AllYouthScreen: React.FC = () => {
     const hasPhoto = !!item.photo_url;
 
     return (
-      <AppCard style={styles.card}>
-        <View style={styles.row}>
-          {hasPhoto ? (
-            <Image source={{ uri: item.photo_url }} style={styles.avatar} />
-          ) : (
-            <View style={styles.avatarFallback}>
-              <AppText weight="bold" size={18} color={COLORS.primary}>
-                {item.name.slice(0, 1)}
-              </AppText>
-            </View>
-          )}
+      <TouchableOpacity
+        activeOpacity={0.85}
+        onPress={() => router.push(APP_ROUTES.admin.youthProfile(item.id))}
+      >
+        <AppCard style={styles.card}>
+          <View style={styles.row}>
+            {hasPhoto ? (
+              <Image source={{ uri: item.photo_url }} style={styles.avatar} />
+            ) : (
+              <View style={styles.avatarFallback}>
+                <AppText weight="bold" size={18} color={COLORS.primary}>
+                  {item.name.slice(0, 1)}
+                </AppText>
+              </View>
+            )}
 
-          <View style={styles.detailsCol}>
-            <AppText weight="bold" size={16} color={COLORS.textPrimary}>
-              {item.name}
-            </AppText>
-            <View style={styles.badgeRow}>
-              <AppText size={14} color={COLORS.primary}>
-                {item.servant_name}
+            <View style={styles.detailsCol}>
+              <AppText weight="bold" size={16} color={COLORS.textPrimary}>
+                {item.name}
               </AppText>
-              <AppBadge label={item.grade} variant="primary" />
+              <View style={styles.badgeRow}>
+                <AppText size={14} color={COLORS.primary}>
+                  {item.servant_name}
+                </AppText>
+                <AppBadge label={item.grade} variant="primary" />
+              </View>
             </View>
+
+            <TouchableOpacity
+              style={styles.callBtn}
+              onPress={() => handleCall(item.phone)}
+            >
+              <Ionicons name="call" size={16} color={COLORS.textLight} />
+            </TouchableOpacity>
           </View>
-
-          <TouchableOpacity
-            style={styles.callBtn}
-            onPress={() => handleCall(item.phone)}
-          >
-            <Ionicons name="call" size={16} color={COLORS.textLight} />
-          </TouchableOpacity>
-        </View>
-      </AppCard>
+        </AppCard>
+      </TouchableOpacity>
     );
   };
 
