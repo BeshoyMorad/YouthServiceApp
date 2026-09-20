@@ -25,15 +25,19 @@ import { formatArabicDate, toISODateString } from "@/utils/date";
 import { calculate30DaySummary } from "@/utils/general";
 import { makePhoneCall, openWhatsApp } from "@/utils/communication";
 import { YouthLog } from "@/types";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { OfflinePlaceholder } from "@/components/OfflinePlaceholder";
+import { OfflineBanner } from "@/components/OfflineBanner";
 import { Ionicons } from "@expo/vector-icons";
 
 export const YouthProfileScreen: React.FC = () => {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
+  const { isOnline } = useNetworkStatus();
 
-  const { data: youthList, isLoading: isYouthLoading } = useYouthList();
-  const { data: logs, isLoading: isLogsLoading } = useYouthLogs(id);
+  const { data: youthList, isLoading: isYouthLoading, refetch: refetchYouth } = useYouthList();
+  const { data: logs, isLoading: isLogsLoading, refetch: refetchLogs } = useYouthLogs(id);
   const deleteYouthMutation = useDeleteYouth();
 
   const youth = useMemo(() => {
@@ -89,6 +93,21 @@ export const YouthProfileScreen: React.FC = () => {
     );
   };
 
+  const handleRetry = () => {
+    refetchYouth();
+    refetchLogs();
+  };
+
+  if (!isOnline && !youth) {
+    return (
+      <OfflinePlaceholder
+        title="بيانات المخدوم غير متوفرة دون اتصال"
+        message="أنت غير متصل بالإنترنت ولم يتم تحميل ملف هذا المخدوم على هذا الجهاز من قبل. يرجى الاتصال بالإنترنت والمحاولة مجدداً."
+        onRetry={handleRetry}
+      />
+    );
+  }
+
   if (isYouthLoading || isLogsLoading) {
     return <AppLoader fullScreen message="جاري تحميل ملف المخدوم..." />;
   }
@@ -119,6 +138,8 @@ export const YouthProfileScreen: React.FC = () => {
       style={styles.container}
       contentContainerStyle={styles.scrollContent}
     >
+      <OfflineBanner />
+
       {/* Header Profile Card */}
       <AppCard style={styles.profileCard}>
         {youth.photo_url ? (

@@ -6,11 +6,10 @@ import {
   Switch,
   Alert,
 } from "react-native";
-import { useYouthList } from "@/hooks/useYouthList";
-import {
-  useAttendanceByDate,
-  useBatchUpsertAttendance,
-} from "@/hooks/useAttendanceByDate";
+import { useYouthMap } from "@/hooks/useYouthMap";
+import { useAttendanceByDate } from "@/hooks/useAttendanceByDate";
+import { useOfflineAttendanceMutation } from "@/hooks/useOfflineAttendanceMutation";
+import { useSyncStatus } from "@/hooks/useSyncStatus";
 import { AppText } from "@/components/AppText";
 import { AppCard } from "@/components/AppCard";
 import { AppTextInput } from "@/components/AppTextInput";
@@ -22,6 +21,8 @@ import { STRINGS } from "@/constants/strings";
 import { toISODateString } from "@/utils/date";
 import { generateLogId } from "@/utils/general";
 import { YouthRecord, YouthLog } from "@/types";
+import { OfflinePlaceholder } from "@/components/OfflinePlaceholder";
+import { OfflineBanner } from "@/components/OfflineBanner";
 import { Ionicons } from "@expo/vector-icons";
 
 export const AttendanceLogScreen: React.FC = () => {
@@ -35,16 +36,17 @@ export const AttendanceLogScreen: React.FC = () => {
     {},
   );
 
-  const { data: allYouth, isLoading: isAllYouthLoading } = useYouthList();
-  const targetYouthList: YouthRecord[] = useMemo(
-    () => allYouth || [],
-    [allYouth],
-  );
+  // Instant O(1) Youth hash map & list
+  const { youthList: targetYouthList, youthMap, isLoading: isAllYouthLoading } =
+    useYouthMap();
+
+  // Offline status & pending sync queue monitor
+  const { isOnline } = useSyncStatus();
 
   // Query existing logs for the selected date
   const { data: dateLogs, isLoading: isLogsLoading } =
     useAttendanceByDate(selectedDate);
-  const batchUpsertMutation = useBatchUpsertAttendance();
+  const offlineAttendanceMutation = useOfflineAttendanceMutation();
 
   // Reset user edits if selected date changes
   const [prevDate, setPrevDate] = useState(selectedDate);
@@ -53,17 +55,28 @@ export const AttendanceLogScreen: React.FC = () => {
     setUserEdits({});
   }
 
-  // Derive complete attendance map combining server logs, defaults, and local edits during render
+  // Index dateLogs into an O(1) Map by youth_id to prevent O(N*M) nested loops
+  const dateLogsMap = useMemo(() => {
+    const map = new Map<string, YouthLog>();
+    (dateLogs || []).forEach((l) => {
+      map.set(String(l.youth_id), l);
+    });
+    return map;
+  }, [dateLogs]);
+
+  // Derive complete attendance map combining server logs, defaults, and local edits in O(N) linear time
   const attendanceState: Record<string, YouthLog> = useMemo(() => {
     const state: Record<string, YouthLog> = {};
 
     targetYouthList.forEach((youth) => {
       const key = String(youth.id);
-      const existingLog = dateLogs?.find(
-        (l) => String(l.youth_id) === key,
-      );
+      const existingLog = dateLogsMap.get(key);
       const base: YouthLog = existingLog
-        ? { ...existingLog }
+        ? {
+            ...existingLog,
+            date: selectedDate,
+            id: generateLogId(youth.id, selectedDate),
+          }
         : {
             id: generateLogId(youth.id, selectedDate),
             youth_id: youth.id,
@@ -82,18 +95,17 @@ export const AttendanceLogScreen: React.FC = () => {
     });
 
     return state;
-  }, [targetYouthList, dateLogs, selectedDate, userEdits]);
+  }, [targetYouthList, dateLogsMap, selectedDate, userEdits]);
 
   const filteredYouth = useMemo(() => {
+    if (!searchQuery.trim()) return targetYouthList;
+    const q = searchQuery.toLowerCase().trim();
     return targetYouthList.filter((y) => {
-      const q = searchQuery.toLowerCase();
       return (
         y.name.toLowerCase().includes(q) || (y.phone && y.phone.includes(q))
       );
     });
   }, [targetYouthList, searchQuery]);
-
-
 
   const handleToggle = (
     youthId: string | number,
@@ -129,9 +141,20 @@ export const AttendanceLogScreen: React.FC = () => {
         return;
       }
 
-      await batchUpsertMutation.mutateAsync(logsToSave);
+      const result = await offlineAttendanceMutation.mutateAsync({
+        date: selectedDate,
+        logs: logsToSave,
+      });
       setUserEdits({});
-      Alert.alert("نجاح", STRINGS.attendanceSavedSuccess);
+
+      if (result.offlineQueued) {
+        Alert.alert(
+          "تم الحفظ في وضع عدم الاتصال",
+          "تم تسجيل الحضور محلياً بنجاح، وسيتم مزامنة البيانات تلقائياً بمجرد توفر اتصال بالإنترنت."
+        );
+      } else {
+        Alert.alert("نجاح", STRINGS.attendanceSavedSuccess);
+      }
     } catch (error) {
       console.error("[AttendanceLogScreen] Save error:", error);
       Alert.alert("خطأ", "حدث خطأ أثناء حفظ سجل الحضور، يرجى إعادة المحاولة.");
@@ -142,6 +165,7 @@ export const AttendanceLogScreen: React.FC = () => {
 
   const renderYouthAttendanceRow = ({ item }: { item: YouthRecord }) => {
     const key = String(item.id);
+    const youthInfo = youthMap[key] || item;
     const log = attendanceState[key] || {
       id: generateLogId(item.id, selectedDate),
       youth_id: item.id,
@@ -157,7 +181,7 @@ export const AttendanceLogScreen: React.FC = () => {
       <AppCard style={styles.card}>
         <View style={styles.rowHeader}>
           <AppText weight="bold" size={16} color={COLORS.textPrimary}>
-            {item.name}
+            {youthInfo.name}
           </AppText>
         </View>
 
@@ -168,14 +192,17 @@ export const AttendanceLogScreen: React.FC = () => {
             <AppText
               size={12}
               weight="semiBold"
-              color={log.liturgy ? COLORS.primary : COLORS.textSecondary}
+              color={log.liturgy ? COLORS.primary : COLORS.textMuted}
             >
-              {STRINGS.liturgyLabel}
+              قداس
             </AppText>
             <Switch
-              value={log.liturgy}
+              value={!!log.liturgy}
               onValueChange={() => handleToggle(item.id, "liturgy")}
-              trackColor={{ false: COLORS.border, true: COLORS.primaryLight }}
+              trackColor={{
+                false: COLORS.border,
+                true: COLORS.primaryLight,
+              }}
               thumbColor={log.liturgy ? COLORS.primary : "#f4f3f4"}
             />
           </View>
@@ -185,14 +212,17 @@ export const AttendanceLogScreen: React.FC = () => {
             <AppText
               size={12}
               weight="semiBold"
-              color={log.meeting ? COLORS.primary : COLORS.textSecondary}
+              color={log.meeting ? COLORS.primary : COLORS.textMuted}
             >
-              {STRINGS.meetingLabel}
+              اجتماع
             </AppText>
             <Switch
-              value={log.meeting}
+              value={!!log.meeting}
               onValueChange={() => handleToggle(item.id, "meeting")}
-              trackColor={{ false: COLORS.border, true: COLORS.primaryLight }}
+              trackColor={{
+                false: COLORS.border,
+                true: COLORS.primaryLight,
+              }}
               thumbColor={log.meeting ? COLORS.primary : "#f4f3f4"}
             />
           </View>
@@ -202,15 +232,18 @@ export const AttendanceLogScreen: React.FC = () => {
             <AppText
               size={12}
               weight="semiBold"
-              color={log.communion ? COLORS.danger : COLORS.textSecondary}
+              color={log.communion ? COLORS.primary : COLORS.textMuted}
             >
-              {STRINGS.communionLabel}
+              تناول
             </AppText>
             <Switch
-              value={log.communion}
+              value={!!log.communion}
               onValueChange={() => handleToggle(item.id, "communion")}
-              trackColor={{ false: COLORS.border, true: COLORS.dangerLight }}
-              thumbColor={log.communion ? COLORS.danger : "#f4f3f4"}
+              trackColor={{
+                false: COLORS.border,
+                true: COLORS.primaryLight,
+              }}
+              thumbColor={log.communion ? COLORS.primary : "#f4f3f4"}
             />
           </View>
 
@@ -219,38 +252,43 @@ export const AttendanceLogScreen: React.FC = () => {
             <AppText
               size={12}
               weight="semiBold"
-              color={log.confession ? COLORS.success : COLORS.textSecondary}
+              color={log.confession ? COLORS.primary : COLORS.textMuted}
             >
-              {STRINGS.confessionLabel}
+              اعتراف
             </AppText>
             <Switch
-              value={log.confession}
+              value={!!log.confession}
               onValueChange={() => handleToggle(item.id, "confession")}
-              trackColor={{ false: COLORS.border, true: COLORS.successLight }}
-              thumbColor={log.confession ? COLORS.success : "#f4f3f4"}
+              trackColor={{
+                false: COLORS.border,
+                true: COLORS.primaryLight,
+              }}
+              thumbColor={log.confession ? COLORS.primary : "#f4f3f4"}
             />
           </View>
         </View>
 
-        {/* Behavior inline input */}
+        {/* Behavior Notes */}
         <View style={styles.behaviorRow}>
           <AppTextInput
-            placeholder={STRINGS.behaviorPlaceholder}
+            placeholder="ملاحظات وسلوك..."
             value={log.behavior || ""}
             onChangeText={(text) => handleBehaviorChange(item.id, text)}
             containerStyle={styles.behaviorInputContainer}
-            rightIcon={
-              <Ionicons
-                name="create-outline"
-                size={16}
-                color={COLORS.textMuted}
-              />
-            }
           />
         </View>
       </AppCard>
     );
   };
+
+  if (!isOnline && targetYouthList.length === 0) {
+    return (
+      <OfflinePlaceholder
+        title="لا يمكن فتح سجل الحضور بدون إنترنت"
+        message="أنت غير متصل بالإنترنت ولم يتم تحميل قائمة المخدومين مسبقاً على هذا الجهاز. يرجى الاتصال بالإنترنت والضغط على إعادة المحاولة."
+      />
+    );
+  }
 
   if (isLoading && targetYouthList.length === 0) {
     return <AppLoader fullScreen message="جاري تجهيز سجل الحضور..." />;
@@ -270,11 +308,14 @@ export const AttendanceLogScreen: React.FC = () => {
           title={STRINGS.saveAttendance}
           size="small"
           variant="primary"
-          loading={batchUpsertMutation.isPending}
+          loading={offlineAttendanceMutation.isPending}
           onPress={handleSaveAll}
           icon={<Ionicons name="save" size={16} color={COLORS.textLight} />}
         />
       </View>
+
+      {/* Offline / Pending Sync Status Banner */}
+      <OfflineBanner />
 
       {/* Search Section */}
       <View style={styles.searchSection}>
@@ -298,16 +339,16 @@ export const AttendanceLogScreen: React.FC = () => {
         ListEmptyComponent={
           <View style={styles.emptyState}>
             <Ionicons
-              name="clipboard-outline"
-              size={60}
-              color={COLORS.borderDark}
+              name="people-outline"
+              size={48}
+              color={COLORS.textMuted}
             />
             <AppText
               size={15}
-              color={COLORS.textSecondary}
+              color={COLORS.textMuted}
               style={styles.emptyText}
             >
-              {STRINGS.noYouthToLog}
+              لا يوجد مخدومين مسجلين
             </AppText>
           </View>
         }
@@ -331,14 +372,22 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
   },
-  dateSelector: {
+  syncBanner: {
     flexDirection: "row-reverse",
     alignItems: "center",
+    justifyContent: "center",
     gap: 8,
-    backgroundColor: COLORS.primaryBackground,
-    paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 14,
+    paddingHorizontal: 16,
+  },
+  syncBannerOffline: {
+    backgroundColor: "#FEF3C7", // warm amber background
+  },
+  syncBannerPending: {
+    backgroundColor: COLORS.primaryBackground,
+  },
+  syncBannerText: {
+    textAlign: "center",
   },
   searchSection: {
     paddingHorizontal: 16,
@@ -361,10 +410,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 10,
-  },
-  phoneLtr: {
-    writingDirection: "ltr",
-    marginTop: 2,
   },
   togglesGrid: {
     flexDirection: "row-reverse",

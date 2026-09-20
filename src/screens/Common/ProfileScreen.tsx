@@ -9,6 +9,7 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React from "react";
 import { Alert, StyleSheet, View } from "react-native";
+import { OfflineBanner } from "@/components/OfflineBanner";
 
 export const ProfileScreen: React.FC = () => {
   const { user, logout } = useAuth();
@@ -30,6 +31,8 @@ export const ProfileScreen: React.FC = () => {
 
   return (
     <View style={styles.container}>
+      <OfflineBanner style={{ marginBottom: 12, marginHorizontal: 0 }} />
+
       <AppCard style={styles.card}>
         <View style={styles.avatarLarge}>
           <Ionicons name="person" size={40} color={COLORS.primary} />

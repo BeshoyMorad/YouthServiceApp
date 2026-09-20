@@ -1,14 +1,20 @@
-import { YouthLog, ThirtyDayActivitySummary, VisitType } from "@/types";
-import { isWithinLast30Days } from "./date";
+import * as Crypto from "expo-crypto";
+import { YouthLog, ThirtyDayActivitySummary } from "@/types";
+import { isWithinLast30Days, toISODateString, parseLocalDate } from "./date";
 
 /**
  * Generates an idempotent Log ID in format: {youth_id}_{YYYY-MM-DD}
+ * Ensures concurrent offline edits to the exact same log overwrite rather than duplicate.
  */
 export const generateLogId = (
   youthId: string | number | undefined,
-  date: string,
+  dateInput: string | Date = new Date(),
 ): string => {
-  return `${youthId ?? ""}_${date}`;
+  const d =
+    typeof dateInput === "string" && dateInput.match(/^\d{4}-\d{2}-\d{2}$/)
+      ? dateInput
+      : toISODateString(parseLocalDate(dateInput));
+  return `${youthId ?? ""}_${d}`;
 };
 
 /**
@@ -22,14 +28,15 @@ export const generateReportId = (
 };
 
 /**
- * Generates an idempotent Weekly Visit ID in format: {youth_id}_{visit_type}_{YYYY-MM-DD}
+ * Generates a unique client-side UUID for each visit saved offline or online.
+ * Guarantees every offline visit is preserved independently upon sync.
  */
-export const generateVisitId = (
-  youthId: string | number | undefined,
-  type: VisitType,
-  date: string,
-): string => {
-  return `${youthId ?? ""}_${type}_${date}`;
+export const generateVisitId = (): string => {
+  try {
+    return Crypto.randomUUID();
+  } catch {
+    return `visit_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+  }
 };
 
 /**

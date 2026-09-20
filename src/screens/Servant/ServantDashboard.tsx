@@ -21,11 +21,15 @@ import { APP_ROUTES } from "@/navigation/routes";
 import { getISOWeekNumber } from "@/utils/date";
 import { makePhoneCall, openWhatsApp } from "@/utils/communication";
 import { RedFlagYouth } from "@/types";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { OfflinePlaceholder } from "@/components/OfflinePlaceholder";
+import { OfflineBanner } from "@/components/OfflineBanner";
 import { Ionicons } from "@expo/vector-icons";
 
 export const ServantDashboard: React.FC = () => {
   const router = useRouter();
   const { user } = useAuth();
+  const { isOnline } = useNetworkStatus();
   const currentWeek = getISOWeekNumber(new Date());
 
   const {
@@ -58,6 +62,16 @@ export const ServantDashboard: React.FC = () => {
       "ايه الاخبار يا صاحبي وحشتنا في الكنيسة والاجتماع، بنطمن عليك!",
     );
 
+  if (!isOnline && !stats) {
+    return (
+      <OfflinePlaceholder
+        title="لوحة المتابعة غير متوفرة دون اتصال"
+        message="أنت غير متصل بالإنترنت ولم يتم تخزين بيانات المتابعة مسبقاً على هذا الجهاز. يرجى الاتصال بالإنترنت والمحاولة مجدداً."
+        onRetry={handleRefresh}
+      />
+    );
+  }
+
   if (isLoading && !stats) {
     return <AppLoader fullScreen message="جاري تجهيز لوحة المتابعة..." />;
   }
@@ -76,6 +90,8 @@ export const ServantDashboard: React.FC = () => {
         />
       }
     >
+      <OfflineBanner />
+
       {/* Header Greeting */}
       <View style={styles.header}>
         <View style={styles.headerTextCol}>

@@ -20,11 +20,15 @@ import { COLORS } from "@/constants/colors";
 import { APP_ROUTES } from "@/navigation/routes";
 import { getISOWeekNumber } from "@/utils/date";
 import { RedFlagYouth, UserRecord } from "@/types";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { OfflinePlaceholder } from "@/components/OfflinePlaceholder";
+import { OfflineBanner } from "@/components/OfflineBanner";
 import { Ionicons } from "@expo/vector-icons";
 
 export const SuperAdminDashboard: React.FC = () => {
   const router = useRouter();
   const { user } = useAuth();
+  const { isOnline } = useNetworkStatus();
   const currentWeek = getISOWeekNumber(new Date());
 
   const [selectedFilter, setSelectedFilter] = useState<
@@ -67,6 +71,16 @@ export const SuperAdminDashboard: React.FC = () => {
       refetchFlags(),
     ]);
   };
+
+  if (!isOnline && !stats) {
+    return (
+      <OfflinePlaceholder
+        title="لوحة المراقب غير متوفرة دون اتصال"
+        message="أنت غير متصل بالإنترنت ولم يتم تخزين بيانات لوحة المراقب العام مسبقاً على هذا الجهاز. يرجى الاتصال بالإنترنت والمحاولة مجدداً."
+        onRetry={handleRefresh}
+      />
+    );
+  }
 
   if (isLoading && !stats) {
     return <AppLoader fullScreen message="جاري تجهيز لوحة المراقب العام..." />;
@@ -112,6 +126,7 @@ export const SuperAdminDashboard: React.FC = () => {
         />
       }
     >
+      <OfflineBanner />
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerTextCol}>

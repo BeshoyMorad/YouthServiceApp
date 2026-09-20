@@ -15,9 +15,13 @@ import { COLORS } from "@/constants/colors";
 import { STRINGS } from "@/constants/strings";
 import { makePhoneCall, openWhatsApp } from "@/utils/communication";
 import { RedFlagYouth } from "@/types";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { OfflinePlaceholder } from "@/components/OfflinePlaceholder";
+import { OfflineBanner } from "@/components/OfflineBanner";
 import { Ionicons } from "@expo/vector-icons";
 
 export const RedFlagsScreen: React.FC = () => {
+  const { isOnline } = useNetworkStatus();
   const { data: redFlags, isLoading, refetch, isRefetching } = useRedFlags();
 
   const handleWhatsApp = (phoneNumber?: string) =>
@@ -86,12 +90,26 @@ export const RedFlagsScreen: React.FC = () => {
     );
   };
 
-  if (isLoading) {
+  const hasNoData = !redFlags || redFlags.length === 0;
+
+  if (!isOnline && hasNoData) {
+    return (
+      <OfflinePlaceholder
+        title="حالات الغياب غير متوفرة دون اتصال"
+        message="أنت غير متصل بالإنترنت ولم يتم تحميل حالات الغياب مسبقاً على هذا الجهاز. يرجى الاتصال بالإنترنت والضغط على إعادة المحاولة."
+        onRetry={refetch}
+      />
+    );
+  }
+
+  if (isLoading && hasNoData) {
     return <AppLoader fullScreen message="جاري حصر حالات الغياب..." />;
   }
 
   return (
     <View style={styles.container}>
+      <OfflineBanner />
+
       {/* Top Header */}
       <View style={styles.topBar}>
         <View style={styles.topTitleCol}>

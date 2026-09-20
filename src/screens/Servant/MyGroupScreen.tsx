@@ -21,10 +21,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { AppBadge } from "@/components/AppBadge";
 import { APP_ROUTES } from "@/navigation/routes";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { OfflinePlaceholder } from "@/components/OfflinePlaceholder";
+import { OfflineBanner } from "@/components/OfflineBanner";
 
 export const MyGroupScreen: React.FC = () => {
   const router = useRouter();
   const { user } = useAuth();
+  const { isOnline } = useNetworkStatus();
   const {
     data: youthList,
     isLoading,
@@ -125,12 +129,26 @@ export const MyGroupScreen: React.FC = () => {
     );
   };
 
-  if (isLoading) {
+  const hasNoData = !youthList || youthList.length === 0;
+
+  if (!isOnline && hasNoData) {
+    return (
+      <OfflinePlaceholder
+        title="لا يمكن عرض المجموعة بدون إنترنت"
+        message="أنت غير متصل بالإنترنت ولم يتم تحميل مخدومي مجموعتك مسبقاً. يرجى الاتصال بالإنترنت والضغط على إعادة المحاولة."
+        onRetry={refetch}
+      />
+    );
+  }
+
+  if (isLoading && hasNoData) {
     return <AppLoader fullScreen message="جاري تحميل مخدومي المجموعة..." />;
   }
 
   return (
     <View style={styles.container}>
+      <OfflineBanner />
+
       {/* Search Input */}
       <View style={styles.searchSection}>
         <AppTextInput

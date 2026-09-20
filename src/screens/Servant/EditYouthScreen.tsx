@@ -26,11 +26,15 @@ import { STRINGS } from "@/constants/strings";
 import { APP_ROUTES } from "@/navigation/routes";
 import { Ionicons } from "@expo/vector-icons";
 import { GRADE_OPTIONS } from "@/constants";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { OfflinePlaceholder } from "@/components/OfflinePlaceholder";
+import { OfflineBanner } from "@/components/OfflineBanner";
 
 export const EditYouthScreen: React.FC = () => {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
+  const { isOnline } = useNetworkStatus();
 
   const { data: youth, isLoading: isYouthLoading } = useYouthById(id);
   const updateYouthMutation = useUpdateYouth();
@@ -123,6 +127,15 @@ export const EditYouthScreen: React.FC = () => {
     }
   };
 
+  if (!isOnline && !youth) {
+    return (
+      <OfflinePlaceholder
+        title="بيانات المخدوم غير متوفرة دون اتصال"
+        message="أنت غير متصل بالإنترنت ولم يتم تحميل بيانات هذا المخدوم على هذا الجهاز مسبقاً. يرجى الاتصال بالإنترنت والمحاولة مجدداً."
+      />
+    );
+  }
+
   if (isYouthLoading && !youth) {
     return <AppLoader fullScreen message="جاري تحميل بيانات المخدوم..." />;
   }
@@ -137,6 +150,8 @@ export const EditYouthScreen: React.FC = () => {
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
+        <OfflineBanner style={{ marginHorizontal: 0, marginBottom: 16 }} />
+
         <AppCard style={styles.formCard}>
           {/* Photo Picker */}
           <Controller

@@ -19,10 +19,14 @@ import { useRouter } from "expo-router";
 import { APP_ROUTES } from "@/navigation/routes";
 import { makePhoneCall } from "@/utils/communication";
 import { YouthRecord } from "@/types";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { OfflinePlaceholder } from "@/components/OfflinePlaceholder";
+import { OfflineBanner } from "@/components/OfflineBanner";
 import { Ionicons } from "@expo/vector-icons";
 
 export const AllYouthScreen: React.FC = () => {
   const router = useRouter();
+  const { isOnline } = useNetworkStatus();
   const [searchQuery, setSearchQuery] = useState("");
   const { data: youthList, isLoading, refetch, isRefetching } = useYouthList();
 
@@ -81,12 +85,26 @@ export const AllYouthScreen: React.FC = () => {
     );
   };
 
-  if (isLoading) {
+  const hasNoData = !youthList || youthList.length === 0;
+
+  if (!isOnline && hasNoData) {
+    return (
+      <OfflinePlaceholder
+        title="دليل المخدومين غير متوفر دون اتصال"
+        message="أنت غير متصل بالإنترنت ولم يتم تحميل دليل المخدومين مسبقاً على هذا الجهاز. يرجى الاتصال بالإنترنت والضغط على إعادة المحاولة."
+        onRetry={refetch}
+      />
+    );
+  }
+
+  if (isLoading && hasNoData) {
     return <AppLoader fullScreen message="جاري تحميل دليل الشباب..." />;
   }
 
   return (
     <View style={styles.container}>
+      <OfflineBanner />
+
       <View style={styles.topBar}>
         <AppText weight="bold" size={22} color={COLORS.textPrimary}>
           {STRINGS.allYouthTitle}

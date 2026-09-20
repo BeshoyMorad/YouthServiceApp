@@ -14,7 +14,7 @@ import {
 } from "@/hooks/useWeeklyReport";
 import { useVisits, useDeleteVisit } from "@/hooks/useVisits";
 import { useMyGroup } from "@/hooks/useMyGroup";
-import { useYouthList } from "@/hooks/useYouthList";
+import { useYouthMap } from "@/hooks/useYouthMap";
 import { AddVisitModal } from "./components/AddVisitModal";
 import { AppText } from "@/components/AppText";
 import { AppCard } from "@/components/AppCard";
@@ -30,6 +30,7 @@ import {
 } from "@/utils/date";
 import { generateReportId } from "@/utils/general";
 import { ServantReport, VisitRecord } from "@/types";
+import { OfflineBanner } from "@/components/OfflineBanner";
 import { Ionicons } from "@expo/vector-icons";
 
 export const WeeklyReportScreen: React.FC = () => {
@@ -48,7 +49,7 @@ export const WeeklyReportScreen: React.FC = () => {
   const { data: visitsList, isLoading: isVisitsLoading } =
     useVisits(servantIdentifier);
   const { data: myYouth } = useMyGroup(servantIdentifier);
-  const { data: allYouth } = useYouthList();
+  const { getYouthName } = useYouthMap();
 
   // Mutations
   const upsertReportMutation = useUpsertWeeklyReport();
@@ -145,13 +146,6 @@ export const WeeklyReportScreen: React.FC = () => {
   const homeVisits = (visitsList || []).filter((v) => v.type === "home");
   const phoneVisits = (visitsList || []).filter((v) => v.type === "phone");
 
-  const getYouthName = (youthId: string | number) => {
-    const found =
-      myYouth?.find((y) => String(y.id) === String(youthId)) ||
-      allYouth?.find((y) => String(y.id) === String(youthId));
-    return found ? found.name : `مخدوم #${youthId}`;
-  };
-
   if (isReportLoading && !existingReport) {
     return <AppLoader fullScreen message="جاري تحميل التقرير الأسبوعي..." />;
   }
@@ -161,6 +155,8 @@ export const WeeklyReportScreen: React.FC = () => {
       style={styles.container}
       contentContainerStyle={styles.scrollContent}
     >
+      <OfflineBanner style={{ marginHorizontal: 0, marginBottom: 12 }} />
+
       {/* Week Banner */}
       <AppCard style={styles.weekBannerCard}>
         <View style={styles.weekHeader}>

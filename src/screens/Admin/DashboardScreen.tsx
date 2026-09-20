@@ -21,12 +21,16 @@ import { STRINGS } from "@/constants/strings";
 import { APP_ROUTES } from "@/navigation/routes";
 import { getISOWeekNumber } from "@/utils/date";
 import { RedFlagYouth } from "@/types";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { OfflinePlaceholder } from "@/components/OfflinePlaceholder";
+import { OfflineBanner } from "@/components/OfflineBanner";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 
 export const DashboardScreen: React.FC = () => {
   const router = useRouter();
   const { user } = useAuth();
+  const { isOnline } = useNetworkStatus();
   const currentWeek = getISOWeekNumber(new Date());
 
   // Mode: 'overview' (General Oversight) or 'my-service' (Personal Group & Reports)
@@ -87,6 +91,16 @@ export const DashboardScreen: React.FC = () => {
     ]);
   };
 
+  if (!isOnline && !stats) {
+    return (
+      <OfflinePlaceholder
+        title="لوحة الإدارة غير متوفرة دون اتصال"
+        message="أنت غير متصل بالإنترنت ولم يتم تخزين بيانات لوحة الإدارة مسبقاً على هذا الجهاز. يرجى الاتصال بالإنترنت والمحاولة مجدداً."
+        onRetry={handleRefresh}
+      />
+    );
+  }
+
   if (isLoading && !stats) {
     return <AppLoader fullScreen message="جاري إعداد تقرير الخدمة..." />;
   }
@@ -116,6 +130,8 @@ export const DashboardScreen: React.FC = () => {
         />
       }
     >
+      <OfflineBanner />
+
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerTitleCol}>

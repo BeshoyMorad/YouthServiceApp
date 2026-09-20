@@ -7,21 +7,25 @@ import {
   Cairo_700Bold,
   useFonts,
 } from "@expo-google-fonts/cairo";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { asyncStoragePersister } from "@/store/queryPersister";
 import { Slot } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import { I18nManager, StyleSheet, View } from "react-native";
+import { SyncManager } from "@/store/SyncManager";
 
 // Keep splash screen visible while fonts load
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-// Central React Query Client
+// Central React Query Client with 7-day gcTime for offline cache retention
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       retry: 2,
       staleTime: 1000 * 60 * 5, // 5 minutes
+      gcTime: 1000 * 60 * 60 * 24 * 7, // 7 days offline persistence
       refetchOnWindowFocus: false,
     },
   },
@@ -33,6 +37,11 @@ export default function RootLayout() {
     Cairo_600SemiBold,
     Cairo_700Bold,
   });
+
+  useEffect(() => {
+    // Initialize offline sync queue and network monitoring
+    SyncManager.init(queryClient);
+  }, []);
 
   useEffect(() => {
     if (fontsLoaded || fontError) {
@@ -52,13 +61,20 @@ export default function RootLayout() {
 
   return (
     <ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={{
+          persister: asyncStoragePersister,
+          maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
+          buster: "v1",
+        }}
+      >
         <AuthProvider>
           <View style={styles.root}>
             <Slot />
           </View>
         </AuthProvider>
-      </QueryClientProvider>
+      </PersistQueryClientProvider>
     </ErrorBoundary>
   );
 }

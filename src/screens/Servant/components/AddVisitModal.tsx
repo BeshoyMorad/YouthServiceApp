@@ -53,7 +53,9 @@ export const AddVisitModal: React.FC<AddVisitModalProps> = ({
 
   // Reset or pre-fill state whenever modal visibility or initialVisit changes
   const [prevVisible, setPrevVisible] = useState(visible);
-  const [prevInitialVisitId, setPrevInitialVisitId] = useState<string | null>(null);
+  const [prevInitialVisitId, setPrevInitialVisitId] = useState<string | null>(
+    null,
+  );
 
   const currentInitialVisitId = initialVisit?.id || null;
   if (prevVisible !== visible || prevInitialVisitId !== currentInitialVisitId) {
@@ -107,8 +109,6 @@ export const AddVisitModal: React.FC<AddVisitModalProps> = ({
     setSearchQuery("");
   };
 
-
-
   const handleSaveVisit = async () => {
     if (!selectedYouthId) {
       Alert.alert("تنبيه", "يرجى اختيار المخدوم من القائمة");
@@ -137,7 +137,7 @@ export const AddVisitModal: React.FC<AddVisitModalProps> = ({
         Alert.alert("نجاح", "تم تحديث بيانات الافتقاد بنجاح!");
       } else {
         await addVisitMutation.mutateAsync({
-          id: generateVisitId(selectedYouthId, visitType, visitDate),
+          id: generateVisitId(),
           youth_id: selectedYouthId,
           servant_id: servantId,
           type: visitType,
@@ -442,7 +442,9 @@ export const AddVisitModal: React.FC<AddVisitModalProps> = ({
               title={initialVisit ? "حفظ التعديلات" : STRINGS.saveVisit}
               variant="primary"
               size="medium"
-              loading={addVisitMutation.isPending || updateVisitMutation.isPending}
+              loading={
+                addVisitMutation.isPending || updateVisitMutation.isPending
+              }
               onPress={handleSaveVisit}
               style={styles.modalBtn}
             />

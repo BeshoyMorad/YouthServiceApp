@@ -23,6 +23,7 @@ import { COLORS } from "@/constants/colors";
 import { STRINGS } from "@/constants/strings";
 import { Ionicons } from "@expo/vector-icons";
 import { GRADE_OPTIONS } from "@/constants";
+import { OfflineBanner } from "@/components/OfflineBanner";
 
 export const AddYouthScreen: React.FC = () => {
   const router = useRouter();
@@ -99,6 +100,8 @@ export const AddYouthScreen: React.FC = () => {
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
+        <OfflineBanner style={{ marginHorizontal: 0, marginBottom: 16 }} />
+
         <AppCard style={styles.formCard}>
           {/* Photo Picker */}
           <Controller

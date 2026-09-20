@@ -20,10 +20,13 @@ import { COLORS } from "@/constants/colors";
 import { ServantReport, UserRecord, VisitRecord } from "@/types";
 import { getISOWeekNumber } from "@/utils/date";
 import { makePhoneCall, openWhatsApp } from "@/utils/communication";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { OfflinePlaceholder } from "@/components/OfflinePlaceholder";
 import { Ionicons } from "@expo/vector-icons";
 
 export const AllServantsReportsScreen: React.FC = () => {
   const { user } = useAuth();
+  const { isOnline } = useNetworkStatus();
   const currentWeek = getISOWeekNumber(new Date());
 
   // Search & Filter State
@@ -207,6 +210,16 @@ export const AllServantsReportsScreen: React.FC = () => {
           الخدام.
         </AppText>
       </View>
+    );
+  }
+
+  if (!isOnline && allReports.length === 0) {
+    return (
+      <OfflinePlaceholder
+        title="لا يمكن عرض تقارير الخدام بدون إنترنت"
+        message="أنت غير متصل بالإنترنت ولم يتم تحميل أو حفظ أي تقارير سابقة على هذا الجهاز. يرجى الاتصال بالإنترنت والضغط على إعادة المحاولة."
+        onRetry={handleRefresh}
+      />
     );
   }
 
@@ -468,6 +481,16 @@ export const AllServantsReportsScreen: React.FC = () => {
 
   return (
     <View style={styles.container}>
+      {/* Offline Banner when showing cached data */}
+      {!isOnline && (
+        <View style={styles.offlineBanner}>
+          <Ionicons name="cloud-offline-outline" size={18} color="#d97706" />
+          <AppText size={12} weight="semiBold" color="#b45309">
+            أنت في وضع عدم الاتصال. يتم عرض التقارير المحفوظة مؤقتاً.
+          </AppText>
+        </View>
+      )}
+
       {/* Search Input */}
       <View style={styles.searchWrapper}>
         <AppTextInput
@@ -885,5 +908,19 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingVertical: 32,
     borderRadius: 16,
+  },
+  offlineBanner: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: "#fef3c7",
+    borderWidth: 1,
+    borderColor: "#fde68a",
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    marginHorizontal: 16,
+    marginTop: 12,
+    borderRadius: 10,
   },
 });
