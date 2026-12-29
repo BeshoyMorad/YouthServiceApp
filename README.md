@@ -1,56 +1,49 @@
-# Welcome to your Expo app 👋
+# متابعة خدمة ثانوي — كنيسة الملاك روفائيل بالعشرين
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+تطبيق ويب (PWA) يشتغل أوفلاين. السيرفر: Google Apps Script. قاعدة البيانات: Google Sheet.
 
-## Get started
+## الملفات
 
-1. Install dependencies
+- `apps-script/Code.gs` — السيرفر (يتنسخ في محرر Apps Script)
+- `docs/` — التطبيق نفسه (GitHub Pages)
 
-   ```bash
-   npm install
-   ```
+## التشغيل أول مرة
 
-2. Start the app
+### 1) السيرفر
 
-   ```bash
-   npx expo start
-   ```
+1. اعمل **Google Sheet جديد فاضي**، ومتعملهوش مشاركة "أي حد معاه اللينك".
+2. من `Extensions → Apps Script` الصق محتوى `apps-script/Code.gs` مكان الكود الموجود واحفظ.
+3. من `Project Settings` خلي الـ Time zone على `Africa/Cairo`.
+4. اختار الدالة `setup` واضغط `Run` ووافق على الصلاحيات.
+5. من `Execution log` انسخ الباسورد المؤقت لمستخدم `admin`.
+6. `Deploy → New deployment → Web app` ، Execute as: **Me** ، Who has access: **Anyone**. انسخ اللينك اللي آخره `/exec`.
 
-In the output, you'll find options to open the app in a
+"Anyone" هنا آمنة لأن السكريبت نفسه بيرفض أي طلب من غير تسجيل دخول.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+### 2) التطبيق
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+1. حط اللينك في `docs/config.js`.
+2. ارفع المشروع على GitHub.
+3. `Settings → Pages → Deploy from a branch` واختار `main` و `/docs`.
 
-## Get a fresh project
+### 3) على الموبايلات
 
-When you're ready, run:
+- افتح لينك الموقع، وبعدين: iPhone: من Safari `Share → Add to Home Screen`. Android: من Chrome `Install app`.
+- سجل الدخول **من الأيقونة** اللي على الشاشة، لأن iPhone بيعتبرها تخزين منفصل عن Safari.
+- أول دخول لازم يكون بنت.
 
-```bash
-npm run reset-project
-```
+### 4) أول خطوات لأمين الخدمة
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+ادخل بـ `admin`، ومن `المزيد → الخدام` عدّل حسابك (تليفونك، إيميلك، باسورد جديد) وضيف الخدام.
 
-### Other setup steps
+## نقل بيانات الشيت القديم (اختياري)
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+في `importOldData` اكتب ID الشيت القديم وشغلها مرة واحدة بعد `setup`. بتنقل الأولاد والحضور والافتقاد. الخدام بيتضافوا من جديد وتوزع عليهم الأولاد.
 
-## Learn more
+## ملاحظات
 
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- **بعد أي تعديل في `docs/`** (بما فيه `config.js`) غيّر رقم `CACHE` في `docs/sw.js`، وإلا الموبايلات هتفضل على النسخة القديمة.
+- **بعد أي تعديل في `Code.gs`**: `Deploy → Manage deployments → Edit → New version` (اللينك بيفضل زي ما هو).
+- لو عدلت صف بإيدك في الشيت، اضغط في التطبيق `المزيد → تحميل كل البيانات من جديد`.
+- الإيميل الأسبوعي يوم السبت 9 الصبح (`REPORT_DAY` و `REPORT_HOUR` في أول `Code.gs`، وبعد تغييرهم شغّل `setup` تاني).
+- البيانات دي بيانات قُصَّر: كل خادم بحسابه، واللي يسيب الخدمة اوقف حسابه، والموبايل يكون عليه قفل شاشة.

@@ -1,9 +1,0 @@
-{
-  "editor.codeActionsOnSave": {
-    "source.fixAll": "never",
-    "source.organizeImports": "never"
-  },
-  "javascript.suggestionActions.enabled": true,
-  "typescript.suggestionActions.enabled": true,
-  "cSpell.ignoreRegExpList": ["[\\u0600-\\u06FF]+"]
-}
