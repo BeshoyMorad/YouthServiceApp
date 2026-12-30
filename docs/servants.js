@@ -59,7 +59,7 @@
     const month = monthFilter("rep", history.map((x) => x.week_start));
     const list = history.filter((x) => month.match(x.week_start));
     const box = (k, l) => `<label class="check"><input type="checkbox" name="${k}" ${r[k] ? "checked" : ""}><span>${l}</span></label>`;
-    main.innerHTML = `${u.phone ? `<div class="actions">${U.msgButton("servant", u.id, "رسالة واتساب")}</div>` : ""}<form class="card" id="report"><h3>${esc(u.name)} · أسبوع ${niceDate(ws)}</h3>
+    main.innerHTML = `<div class="actions"><a class="btn ghost" href="#/export/s-${enc(u.id)}">${icon("doc")} تقرير</a>${u.phone ? U.msgButton("servant", u.id, "رسالة واتساب") : ""}</div><form class="card" id="report"><h3>${esc(u.name)} · أسبوع ${niceDate(ws)}</h3>
         <div class="checks">${box("prepared_lesson", "حضّر الدرس")}${box("meeting", "حضر الخدمة")}${box("liturgy", "حضر القداس")}${box("communion", "اتناول")}</div>
         <label class="check"><input type="checkbox" name="had_servants_meeting" ${had ? "checked" : ""}><span>الأسبوع ده فيه اجتماع خدام</span></label>
         <div id="sm">${box("servants_meeting", "حضر اجتماع الخدام")}<label>ما جاش اجتماع الخدام ليه؟<input name="meeting_absence_reason" maxlength="300" value="${esc(r.meeting_absence_reason)}"></label></div>

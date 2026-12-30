@@ -361,7 +361,7 @@
     main.innerHTML = `<div class="hero"><small>${dayName(C.ymd())}، ${niceDate(C.ymd())}</small><h2>أهلاً ${esc(me.name)}</h2><p>${C.isAdmin() ? "أمين الخدمة" : "خادم"}${me.grade ? " · " + esc(me.grade) : ""}</p></div>
       <div class="stats">${stat(all.length, "كل المخدومين", "users", "blue", "#/youth")}${stat(scope.length, C.isAdmin() ? "في الخدمة" : "أولادي", "star", "violet", "#/youth")}${stat(today, "اجتماع النهارده", "check", "green", "#/attendance")}${stat(absent.length, "متغيبين", "alert", "red", "#/alerts")}</div>
       ${section("الوصول السريع")}
-      <div class="tiles">${tile("#/scan", "scan", "Scan", "blue")}${tile("#/attendance", "check", "الحضور", "green")}${tile("#/new", "plus", "مخدوم جديد", "violet")}${tile("#/activities", "flag", "الأنشطة", "amber")}${tile("#/cards", "qr", "كروت QR", "pink")}${C.isAdmin() ? tile("#/users", "users", "الخدام", "blue") + tile("#/reports", "doc", "تقارير الخدام", "green") + tile("#/absent", "alert", "متابعة الخدام", "amber") : ""}${tile("#/alerts", "bell", "التنبيهات", "red")}</div>
+      <div class="tiles">${tile("#/scan", "scan", "Scan", "blue")}${tile("#/attendance", "check", "الحضور", "green")}${tile("#/new", "plus", "مخدوم جديد", "violet")}${tile("#/activities", "flag", "الأنشطة", "amber")}${tile("#/cards", "qr", "كروت QR", "pink")}${C.isAdmin() ? tile("#/export", "doc", "التقارير", "violet") : ""}${C.isAdmin() ? tile("#/users", "users", "الخدام", "blue") + tile("#/reports", "doc", "تقارير الخدام", "green") + tile("#/absent", "alert", "متابعة الخدام", "amber") : ""}${tile("#/alerts", "bell", "التنبيهات", "red")}</div>
       <div class="cols"><div>${section("محتاجين افتقاد", absent.length > 4 ? "#/alerts" : "")}${absent.slice(0, 4).map(noteCard).join("") || empty("مفيش متغيبين 👌", "check")}</div>
       <div>${section("أعياد ميلاد الأسبوع")}${birthdays.map(noteCard).join("") || empty("مفيش أعياد ميلاد الأسبوع ده", "cake")}</div></div>`;
   }
@@ -555,7 +555,7 @@
     ).size;
     main.innerHTML = `<div class="profile">${avatar(y, "lg")}<h2>${esc(y.name)}</h2><p>${esc(y.grade)} · الخادم: ${esc(y.servant_id ? C.userName(y.servant_id) : "غير محدد")}</p>
         <div class="actions">${contact(y.phone)}<button class="round" id="qr" aria-label="عرض QR">${icon("qr")}</button>${edit ? `<a class="round" href="#/edit/${enc(id)}" aria-label="تعديل">${icon("edit")}</a>` : ""}</div>
-        <div class="actions">${window.UI.msgButton("absent", id, "رسالة افتقاد")}${y.birthdate ? window.UI.msgButton("birthday", id, "تهنئة") : ""}</div></div>
+        <div class="actions">${C.isAdmin() ? `<a class="btn ghost" href="#/export/y-${enc(id)}">${icon("doc")} تقرير</a>` : ""}${window.UI.msgButton("absent", id, "رسالة افتقاد")}${y.birthdate ? window.UI.msgButton("birthday", id, "تهنئة") : ""}</div></div>
       <div class="stats three">${stat(`<span class="big">${C.balance(id)}</span>`, "النقط", "star", "amber")}${stat(`${monthMeet}/${monthDays}`, "اجتماع الشهر", "check", "green")}${stat(last ? niceDate(last).replace(/ \d{4}$/, "") : "—", "آخر حضور", "bell", "blue")}</div>
       ${y.illnesses ? `<div class="warn-box">${icon("alert")}<span><b>أمراض / حالة صحية:</b> ${esc(y.illnesses)}</span></div>` : ""}
       ${segmented(
@@ -1072,7 +1072,7 @@
     `<a class="row" href="${href}"><span class="menu-ic">${icon(ic)}</span><span class="grow"><b>${title}</b><small>${text}</small></span></a>`;
   function moreView() {
     main.innerHTML = `${section("الخدمة")}${item("#/activities", "flag", "الأنشطة", "رحلات وكرنفال ومؤتمرات والأقساط")}${item("#/cards", "qr", "كروت QR", "طباعة كروت المخدومين")}${item("#/alerts", "bell", "التنبيهات", "الغياب وأعياد الميلاد والتقارير")}
-      ${C.isAdmin() ? section("الإدارة") + item("#/users", "users", "الخدام", "إضافة وتعديل الحسابات") + item("#/reports", "doc", "تقارير الخدام", "تسجيل ومتابعة أسبوعية") + item("#/absent", "alert", "المتغيبين من الخدام", "الخدمة والتحضير والافتقاد") : ""}
+      ${C.isAdmin() ? section("الإدارة") + item("#/export", "doc", "التقارير PDF و Excel", "لولد أو مرحلة أو خادم أو الكل") + item("#/users", "users", "الخدام", "إضافة وتعديل الحسابات") + item("#/reports", "doc", "تقارير الخدام", "تسجيل ومتابعة أسبوعية") + item("#/absent", "alert", "المتغيبين من الخدام", "الخدمة والتحضير والافتقاد") : ""}
       ${section("الحساب")}${item("#/sync", "sync", "المزامنة", C.state.outbox.length ? `${C.state.outbox.length} مستني الرفع` : "كل حاجة مرفوعة")}${item("#/account", "lock", "الحساب", "الباسورد وتسجيل الخروج")}`;
   }
   function syncView() {
@@ -1142,6 +1142,7 @@
     ["alerts", "التنبيهات", "bell"],
     ["activities", "الأنشطة", "flag"],
     ["cards", "كروت QR", "qr"],
+    ["export", "التقارير", "doc", true],
     ["users", "الخدام", "users", true],
     ["reports", "تقارير الخدام", "doc", true],
     ["absent", "متابعة الخدام", "alert", true],
@@ -1160,6 +1161,7 @@
     report: "تقرير الأسبوع",
     reports: "تقارير الخدام",
     absent: "المتغيبين من الخدام",
+    export: "التقارير",
     activities: "الأنشطة",
     activity: "النشاط",
     actform: "بيانات النشاط",
@@ -1242,7 +1244,7 @@
     if (
       dirty ||
       $("#dialog").open ||
-      ["scan", "new", "edit", "user", "report", "cards", "actform", "check"].includes(page)
+      ["scan", "new", "edit", "user", "report", "cards", "actform", "check", "export"].includes(page)
     )
       return;
     if (
