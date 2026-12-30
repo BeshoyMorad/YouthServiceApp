@@ -579,6 +579,7 @@
           ["points", "النقط"],
           ["visits", "الافتقاد"],
           ["confession", "الاعتراف"],
+          ...(C.canPrivate(y) ? [["private", "متابعة خاصة"]] : []),
           ["info", "البيانات"],
         ],
         ui.ytab,
@@ -589,11 +590,13 @@
       dirty = false;
       route();
     });
+    if (ui.ytab === "private" && !C.canPrivate(y)) ui.ytab = "attendance";
     ({
       attendance: attendancePane,
       points: pointsPane,
       visits: visitsPane,
       confession: confessionPane,
+      private: privatePane,
       info: infoPane,
     })[ui.ytab](y, att);
     bindMonth();
@@ -754,6 +757,27 @@
     $$("[data-delc]").forEach((b) => (b.onclick = async () => (await ask("مسح", "هتمسح تسجيل الاعتراف ده؟", "مسح")) && C.op("attendance.set", { youth_id: y.id, date: b.dataset.delc, confession: false })));
   }
 
+  function privatePane(y) {
+    const flags = C.data().special[y.id] || {};
+    const list = rows("specialNotes").filter((n) => n.youth_id === y.id).sort((a, b) => b.date.localeCompare(a.date));
+    const box = (k, label) => `<label class="check"><input type="checkbox" data-flag="${k}" ${flags[k] ? "checked" : ""}><span>${label}</span></label>`;
+    $("#pane").innerHTML = `<div class="warn-box">${icon("lock")}<span>المعلومات دي بيشوفها <b>أمين الخدمة والخادم المسئول</b> بس.</span></div>
+      <div class="card"><div class="checks">${box("special_case", "حالة خاصة")}${box("lords_brother", "إخوة رب")}</div></div>
+      <form class="card" id="private"><h3>إضافة متابعة</h3><textarea name="text" rows="3" maxlength="3000" placeholder="آخر التطورات" required></textarea><button class="btn">حفظ بتاريخ النهارده</button></form>
+      <div class="card">${list.length ? list.map((n) => `<div class="log"><div class="grow"><small>${niceDate(n.date)} · ${esc(C.userName(n.by))}</small><p>${esc(n.text)}</p></div>${C.isAdmin() || n.by === C.me.id ? `<button class="x" data-dels="${esc(n.id)}" aria-label="مسح">${icon("trash")}</button>` : ""}</div>`).join("") : empty("مفيش متابعات لسه", "doc")}</div>`;
+    $$("[data-flag]").forEach((c) => (c.onchange = () => { document.activeElement?.blur(); C.op("special.set", { id: y.id, [c.dataset.flag]: c.checked }); }));
+    $("#private").onsubmit = (e) => {
+      e.preventDefault();
+      const { text } = formData(e.target);
+      if (!text.trim()) return;
+      dirty = false;
+      document.activeElement?.blur();
+      C.op("special.note", { id: C.uid(), youth_id: y.id, date: C.ymd(), text: text.trim() });
+      toast("المتابعة اتحفظت");
+    };
+    $$("[data-dels]").forEach((b) => (b.onclick = async () => (await ask("مسح المتابعة", "هتمسح المتابعة دي؟", "مسح")) && C.op("special.delete", { id: b.dataset.dels })));
+  }
+
   function infoPane(y) {
     const line = (label, value) =>
       value
@@ -822,7 +846,7 @@
       `<label>${label}<input name="${name}" type="${type}" value="${esc(y[name])}" ${extra}></label>`;
     main.innerHTML = `<form>
       <div class="card"><h3>البيانات الأساسية</h3>${inp("name", "الاسم", "text", 'required maxlength="100"')}<label>المرحلة${gradeSelect("grade", y.grade)}</label>
-      <label>الخادم المسؤول<select name="servant_id">${opt("", "غير محدد", y.servant_id)}${servants.map((u) => opt(u.id, u.name + (u.grade ? " — " + u.grade : ""), y.servant_id)).join("")}</select></label>${inp("birthdate", "تاريخ الميلاد", "date")}
+      <label>الخادم المسؤول<select name="servant_id" ${id && !C.isAdmin() ? "disabled" : ""}>${opt("", "غير محدد", y.servant_id)}${servants.map((u) => opt(u.id, u.name + (u.grade ? " — " + u.grade : ""), y.servant_id)).join("")}</select></label>${inp("birthdate", "تاريخ الميلاد", "date")}
       <label>رتبة الشموسية<select name="deacon_rank">${opt("", "غير محدد", y.deacon_rank)}${RANKS.map((r) => opt(r, r, y.deacon_rank)).join("")}</select></label>
       <label>صورة<input type="file" id="photo" accept="image/*"></label></div>
       <div class="card"><h3>التواصل والعنوان</h3>${inp("phone", "موبايل المخدوم", "tel")}${inp("father_phone", "موبايل الأب", "tel")}${inp("mother_phone", "موبايل الأم", "tel")}

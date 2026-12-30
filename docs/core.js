@@ -2,7 +2,8 @@
 (function () {
   const GRADES = ["أولى ثانوي", "تانية ثانوي", "تالتة ثانوي"];
   const NEEDED_API = 3; // أقل نسخة سكريبت تقدر تستقبل بيانات التطبيق ده
-  const TABLES = ["youth", "attendance", "points", "visits", "reports"];
+  const TABLES = ["youth", "attendance", "points", "visits", "reports", "special", "specialNotes"];
+  const FULL = ["special", "specialNotes"]; // السيرفر بيبعتهم كاملين كل مرة
   const empty = () => ({
     token: "",
     me: null,
@@ -101,6 +102,15 @@
           ...d,
         };
         break;
+      case "special.set":
+        v.special[d.id] = { special_case: false, lords_brother: false, ...v.special[d.id], ...d };
+        break;
+      case "special.note":
+        v.specialNotes[d.id] = { ...d, by: me.id };
+        break;
+      case "special.delete":
+        if (v.specialNotes[d.id]) v.specialNotes[d.id] = { ...v.specialNotes[d.id], deleted: true };
+        break;
       case "user.save": {
         const { password, ...u } = d;
         const i = v.users.findIndex((x) => x.id === u.id);
@@ -169,13 +179,16 @@
         if (!r.ok && op)
           state.failed.push({
             ...op,
-            data: { ...op.data, password: undefined, old: undefined },
+            // المحتوى الخاص ما يتخزنش في قايمة المرفوض
+            data: op.type.startsWith("special.")
+              ? { youth_id: op.data.youth_id || op.data.id }
+              : { ...op.data, password: undefined, old: undefined },
             error: r.error,
           });
       });
       state.outbox = state.outbox.filter((o) => !done.has(o.opId));
       TABLES.forEach((t) => {
-        if (!since) state.base[t] = {};
+        if (!since || (FULL.includes(t) && res.data[t])) state.base[t] = {};
         (res.data[t] || []).forEach((row) => (state.base[t][row.id] = row));
       });
       state.users = res.data.users;
@@ -217,6 +230,8 @@
     canEdit: (y) =>
       state.me?.role === "admin" ||
       (!!state.me?.grade && y.grade === state.me.grade),
+
+    canPrivate: (y) => state.me?.role === "admin" || (!!y.servant_id && y.servant_id === state.me?.id),
 
     async login(phone, password) {
       const res = await call({ action: "login", phone, password });

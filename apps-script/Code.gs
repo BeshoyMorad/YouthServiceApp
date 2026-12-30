@@ -10,6 +10,8 @@ var REPORT_HOUR = 9;
 var TOKEN_DAYS = 90;
 
 var SCHEMA = {
+  Special: ['id','special_case','lords_brother','updated_at'],
+  SpecialNotes: ['id','youth_id','date','text','by','deleted','updated_at'],
   Users: ['id','name','phone','email','role','grade','active','salt','hash','ver','updated_at'],
   Youth: ['id','name','grade','servant_id','phone','father_phone','mother_phone','address','gps_location','birthdate','talent','notes','photo','created_by','created_at','deleted','updated_at',
     'confession_father','close_friends','father_job','mother_job','siblings','deacon_rank','illnesses'],
@@ -18,7 +20,7 @@ var SCHEMA = {
   Visits: ['id','youth_id','type','date','notes','by','deleted','updated_at'],
   Reports: ['id','user_id','week_start','prepared_lesson','liturgy','communion','meeting','notes','updated_at']
 };
-var BOOLS = ['active','deleted','liturgy','meeting','communion','confession','prepared_lesson'];
+var BOOLS = ['active','deleted','liturgy','meeting','communion','confession','prepared_lesson','special_case','lords_brother'];
 var NUMS = ['amount','ver','updated_at','created_at'];
 var YOUTH_FIELDS = ['name','grade','servant_id','phone','father_phone','mother_phone','address','gps_location','birthdate','talent','notes','photo',
   'confession_father','close_friends','father_job','mother_job','siblings','deacon_rank','illnesses'];
@@ -56,7 +58,9 @@ function setup() {
 
 /* ---------- قراءة وكتابة الشيت ---------- */
 function table_(name) {
-  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(name);
+  if (!sh) { sh = ss.insertSheet(name); sh.appendRow(SCHEMA[name]); }
   var values = sh.getDataRange().getValues();
   var head = values[0];
   // لو الكود فيه أعمدة جديدة في الآخر، ضيف عناوينها تلقائياً
@@ -192,6 +196,10 @@ function sync_(req, me, users) {
       .filter(filter || function () { return true; })
       .map(function (r) { var o = {}; SCHEMA[n].forEach(function (k) { o[k] = r[k]; }); return o; });
   };
+  var all = function (n, filter) {
+    return get(n).rows.filter(filter).map(function (r) { var o = {}; SCHEMA[n].forEach(function (k) { o[k] = r[k]; }); return o; });
+  };
+  var mine = function (yid) { var y = get('Youth').get(yid); return !!y && canPrivate_(me, y); };
   var res = {
     ok: true, api: API_VERSION, results: results, serverTime: started,
     me: publicUser_(me, true),
@@ -201,6 +209,8 @@ function sync_(req, me, users) {
       attendance: changed('Attendance'),
       points: changed('Points'),
       visits: changed('Visits'),
+      special: all('Special', function (r) { return mine(r.id); }),
+      specialNotes: all('SpecialNotes', function (r) { return mine(r.youth_id); }),
       reports: changed('Reports', function (r) { return admin || r.user_id === me.id; })
     }
   };
@@ -212,6 +222,7 @@ function sync_(req, me, users) {
 /* ---------- الصلاحيات والعمليات ---------- */
 function need_(cond, msg) { if (!cond) throw new Error(msg || 'ليس لديك صلاحية'); }
 function canEdit_(me, youth) { return me.role === 'admin' || (!!me.grade && youth.grade === me.grade); }
+function canPrivate_(me, youth) { return me.role === 'admin' || (!!youth.servant_id && youth.servant_id === me.id); }
 function isDate_(d) { return /^\d{4}-\d{2}-\d{2}$/.test(d); }
 function youthFields_(target, f) {
   YOUTH_FIELDS.forEach(function (k) {
@@ -246,6 +257,8 @@ function apply_(op, me, get) {
       need_(canEdit_(me, cur), 'المخدوم من مرحلة تانية');
       var copy = JSON.parse(JSON.stringify(cur));
       youthFields_(copy, d);
+      // الخادم المسئول بيحدد مين يشوف المتابعة الخاصة، فالأمين بس يغيره
+      need_(admin || copy.servant_id === cur.servant_id, 'تغيير الخادم المسئول للأمين بس');
       get('Youth').save(copy);
       return;
     }
@@ -314,6 +327,31 @@ function apply_(op, me, get) {
         prepared_lesson: d.prepared_lesson === true, liturgy: d.liturgy === true,
         communion: d.communion === true, meeting: d.meeting === true, notes: clean_(d.notes, 2000)
       }));
+      return;
+    }
+    case 'special.set': {
+      var sy = youth(id);
+      need_(canPrivate_(me, sy));
+      var sp = get('Special').get(id) || { id: id, special_case: false, lords_brother: false };
+      if (d.special_case !== undefined) sp.special_case = d.special_case === true;
+      if (d.lords_brother !== undefined) sp.lords_brother = d.lords_brother === true;
+      get('Special').save(sp);
+      return;
+    }
+    case 'special.note': {
+      if (get('SpecialNotes').get(id)) return;
+      var ny = youth(clean_(d.youth_id, 80));
+      need_(canPrivate_(me, ny));
+      need_(id && isDate_(d.date) && clean_(d.text), 'اكتب المتابعة');
+      get('SpecialNotes').save({ id: id, youth_id: ny.id, date: d.date, text: clean_(d.text, 3000), by: me.id, deleted: false });
+      return;
+    }
+    case 'special.delete': {
+      var note = get('SpecialNotes').get(id);
+      need_(note);
+      need_(canPrivate_(me, youth(note.youth_id)) && (admin || note.by === me.id));
+      note.deleted = true;
+      get('SpecialNotes').save(note);
       return;
     }
     case 'user.save': {
