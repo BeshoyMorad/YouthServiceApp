@@ -1,0 +1,20 @@
+/* الخطوط والألوان والأساسيات */
+@font-face{font-family:Cairo;font-weight:400;font-display:swap;src:url(../fonts/cairo-arabic-400-normal.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+2010-2011,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Cairo;font-weight:400;font-display:swap;src:url(../fonts/cairo-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Cairo;font-weight:600;font-display:swap;src:url(../fonts/cairo-arabic-600-normal.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+2010-2011,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Cairo;font-weight:600;font-display:swap;src:url(../fonts/cairo-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Cairo;font-weight:700;font-display:swap;src:url(../fonts/cairo-arabic-700-normal.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+2010-2011,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Cairo;font-weight:700;font-display:swap;src:url(../fonts/cairo-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+:root{--p:#3347c4;--p2:#6a4bd6;--bg:#f3f4fa;--card:#fff;--text:#1b2040;--m:#6b7194;--line:#e7e9f3;--green:#12855a;--red:#c43333;--amber:#b86e00;--pink:#c2357a;--violet:#6a4bd6;--blue:#3347c4;--shadow:0 1px 2px #1b20400f,0 6px 18px #1b20400d}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{font-family:Cairo,system-ui,Tahoma,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;font-size:15px;-webkit-tap-highlight-color:transparent}
+body.logged{padding-bottom:96px}
+a{color:var(--p);text-decoration:none}
+button{font-family:inherit;color:inherit;cursor:pointer}
+h2{font-size:21px}h3{font-size:16px;margin-bottom:10px}
+small,.muted{color:var(--m);font-size:12.5px}
+small{display:block}
+.center{text-align:center}.err{color:var(--red)}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle}
+.blue{--c:var(--blue)}.green{--c:var(--green)}.red{--c:var(--red)}.amber{--c:var(--amber)}.pink{--c:var(--pink)}.violet{--c:var(--violet)}

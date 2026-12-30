@@ -1,0 +1,7 @@
+/* رسائل التأكيد وأيقونة المزامنة */
+#toast{position:fixed;top:calc(66px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(92vw,420px);display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-inline-start:5px solid var(--green);border-radius:16px;box-shadow:0 12px 30px #1b204030;padding:12px 14px;font-weight:600;z-index:9;animation:drop .25s ease-out}
+#toast .ic{color:var(--green)}#toast.err{border-inline-start-color:var(--red)}#toast.err .ic{color:var(--red)}
+@keyframes drop{from{opacity:0;margin-top:-10px}}
+@media(prefers-reduced-motion:reduce){#toast{animation:none}}
+.spin .ic{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(-360deg)}}

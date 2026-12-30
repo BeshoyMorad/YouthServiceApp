@@ -1,0 +1,52 @@
+/* خانات الإدخال والأزرار والتبويبات */
+.seg{display:flex;gap:4px;background:#e8eaf4;border-radius:14px;padding:4px;margin-bottom:12px;overflow-x:auto;scrollbar-width:none}
+.seg button{flex:1 0 auto;border:0;background:none;border-radius:11px;padding:7px 12px;font-size:13.5px;font-weight:600;color:var(--m);white-space:nowrap}
+.seg button.on{background:#fff;color:var(--p);box-shadow:0 2px 8px #1b204018}
+.seg i{font-style:normal;font-size:11px;background:#1b204012;border-radius:8px;padding:0 6px}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;scrollbar-width:none}
+.chips button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:4px 14px;font-size:13px;white-space:nowrap}
+.chips button.on{background:var(--p);border-color:var(--p);color:#fff}
+.toolbar{display:flex;gap:8px}.toolbar input{flex:1;min-width:0}.toolbar select{width:auto}
+
+label{display:block;margin-bottom:10px;font-size:13px;font-weight:600;color:var(--m)}
+input,select,textarea{display:block;width:100%;font:inherit;font-size:16px;color:var(--text);background:#fff;border:1.5px solid var(--line);border-radius:13px;padding:9px 12px;margin-top:3px;margin-bottom:8px;min-height:46px}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--p);box-shadow:0 0 0 3px #3347c422}
+input[readonly]{background:var(--bg)}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px}
+.check{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:13px;padding:10px 12px;color:var(--text);margin:0 0 8px}
+.checks .check{margin:0}
+.check input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--p)}
+
+.btn{display:flex;justify-content:center;align-items:center;gap:8px;width:100%;font:inherit;font-weight:700;min-height:46px;border:1.5px solid var(--p);border-radius:13px;background:var(--p);color:#fff;margin-bottom:8px}
+.btn.ghost{background:#fff;color:var(--p);border-color:var(--line)}
+.btn.success{background:var(--green);border-color:var(--green)}
+.btn.danger{background:var(--red);border-color:var(--red)}
+.btn.ghost.warn{color:var(--red)}
+.btn:disabled{opacity:.6}
+.btn.save{position:sticky;bottom:92px;box-shadow:0 8px 20px #3347c455}
+.pair{display:flex;gap:8px}
+.fab{position:fixed;left:18px;bottom:calc(92px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:20px;display:grid;place-items:center;background:var(--p);color:#fff;box-shadow:0 10px 22px #3347c466;z-index:2}
+
+.avatar{width:46px;height:46px;border-radius:15px;object-fit:cover;display:inline-grid;place-items:center;font-weight:700;font-size:18px;flex:none;background:#e4e7fb;color:var(--p)}
+.avatar.c1{background:#e0f2ea;color:var(--green)}.avatar.c2{background:#fdf0da;color:var(--amber)}.avatar.c3{background:#ece6fb;color:var(--violet)}
+.avatar.sm{width:38px;height:38px;border-radius:12px;font-size:15px}
+.avatar.lg{width:88px;height:88px;border-radius:28px;font-size:34px;border:3px solid #fff;box-shadow:var(--shadow)}
+.badge{display:inline-flex;align-items:center;gap:3px;border-radius:20px;background:var(--bg);color:var(--m);padding:1px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.badge .ic{width:14px;height:14px}
+.badge.gold{background:#fdf0da;color:var(--amber)}.badge.ok{background:#e0f2ea;color:var(--green)}.badge.bad{background:#fbe6e6;color:var(--red)}
+.profile{text-align:center;padding:8px 0 14px}.profile p{color:var(--m)}
+.actions{display:flex;justify-content:center;gap:10px;margin-top:8px}
+.round{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:14px;border:1px solid var(--line);background:#fff;color:var(--p);flex:none}
+.round.green{color:var(--green)}
+.card-head{display:flex;align-items:center;gap:10px;color:inherit}
+.toggles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 2px}
+.toggles button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:8px 2px;font-size:13px;font-weight:600}
+.toggles button.on{background:var(--green);border-color:var(--green);color:#fff}
+.toggles button.on::before{content:"✓ "}
+
+.sibling{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:6px;align-items:center}
+.sibling .x{font-size:18px;margin-bottom:8px}
+.sibling select{padding-inline:6px}
+.actions .btn{width:auto;margin:0;display:inline-flex;gap:6px;align-items:center}
+.btn.narrow{width:auto;padding:0 16px;align-self:flex-start;margin-top:3px}
+.pick{width:100%;font:inherit;text-align:start;cursor:pointer}

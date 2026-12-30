@@ -1,0 +1,4 @@
+/* الطباعة و PDF */
+@media print{header,nav,.noprint,#toast{display:none!important}body,body.logged{background:#fff;padding:0}.cards{grid-template-columns:repeat(3,1fr)}.cards canvas{break-inside:avoid}}
+.print-head{display:none}
+@media print{.print-head{display:block;margin-bottom:8px}.table-wrap{overflow:visible;border-radius:0}table{font-size:10px}th,td{white-space:normal!important}tr{break-inside:avoid}#dialog{display:none}}
