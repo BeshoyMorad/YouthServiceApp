@@ -231,6 +231,11 @@
     ymd,
     async init() {
       state = { ...empty(), ...(await idb("readonly", (s) => s.get("state"))) };
+      // بعد تحديث فيه جداول جديدة: نحمل كل البيانات من جديد (العمليات المستنية زي ما هي)
+      TABLES.filter((t) => !state.base[t]).forEach((t) => {
+        state.base[t] = {};
+        state.since = 0;
+      });
       view = null;
     },
     onChange: (f) => listeners.push(f),
