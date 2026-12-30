@@ -157,3 +157,4 @@ dialog canvas{max-width:100%;height:auto}
 .sibling{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:6px;align-items:center}
 .sibling .x{font-size:18px;margin-bottom:8px}
 .sibling select{padding-inline:6px}
+.warn-box{display:flex;gap:10px;align-items:flex-start;background:#fdf0da;color:#7a4a00;border-radius:14px;padding:11px 12px;margin-bottom:12px}

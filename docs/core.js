@@ -1,6 +1,7 @@
 /* التخزين المحلي والمزامنة والصلاحيات */
 (function () {
   const GRADES = ["أولى ثانوي", "تانية ثانوي", "تالتة ثانوي"];
+  const NEEDED_API = 3; // أقل نسخة سكريبت تقدر تستقبل بيانات التطبيق ده
   const TABLES = ["youth", "attendance", "points", "visits", "reports"];
   const empty = () => ({
     token: "",
@@ -141,7 +142,9 @@
   async function runSync(full) {
     let again = true;
     while (again && state.token && !state.needLogin) {
-      const ops = state.outbox.slice(0, 40),
+      // لو السكريبت قديم ما نبعتش حاجة، عشان البيانات ما تضيعش
+      const ready = state.api >= NEEDED_API;
+      const ops = ready ? state.outbox.slice(0, 40) : [],
         token = state.token;
       const since = full ? 0 : state.since;
       const res = await call({
@@ -173,7 +176,7 @@
       state.outbox = state.outbox.filter((o) => !done.has(o.opId));
       TABLES.forEach((t) => {
         if (!since) state.base[t] = {};
-        res.data[t].forEach((row) => (state.base[t][row.id] = row));
+        (res.data[t] || []).forEach((row) => (state.base[t][row.id] = row));
       });
       state.users = res.data.users;
       state.api = res.api || 1;
@@ -185,7 +188,9 @@
       await persist();
       emit();
       full = false;
-      again = done.size > 0 && state.outbox.length > 0;
+      if (state.api < NEEDED_API && state.outbox.length)
+        throw new Error("السيرفر محتاج تحديث السكريبت. بياناتك محفوظة على الموبايل.");
+      again = (done.size > 0 || !ready) && state.api >= NEEDED_API && state.outbox.length > 0;
     }
   }
 

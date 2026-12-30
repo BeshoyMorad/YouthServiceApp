@@ -30,11 +30,11 @@
     scanMode: "open",
     week: "",
   };
+  const RANKS = ["غير مرشوم", "إبصالتس", "أغنسطس"];
   const FIELDS = [
     ["liturgy", "قداس"],
     ["meeting", "اجتماع"],
     ["communion", "تناول"],
-    ["confession", "اعتراف"],
   ];
   const REPORT = [
     ["prepared_lesson", "التحضير"],
@@ -571,12 +571,14 @@
     main.innerHTML = `<div class="profile">${avatar(y, "lg")}<h2>${esc(y.name)}</h2><p>${esc(y.grade)} · الخادم: ${esc(y.servant_id ? C.userName(y.servant_id) : "غير محدد")}</p>
         <div class="actions">${contact(y.phone)}<button class="round" id="qr" aria-label="عرض QR">${icon("qr")}</button>${edit ? `<a class="round" href="#/edit/${enc(id)}" aria-label="تعديل">${icon("edit")}</a>` : ""}</div></div>
       <div class="stats three">${stat(`<span class="big">${C.balance(id)}</span>`, "النقط", "star", "amber")}${stat(`${monthMeet}/${monthDays}`, "اجتماع الشهر", "check", "green")}${stat(last ? niceDate(last).replace(/ \d{4}$/, "") : "—", "آخر حضور", "bell", "blue")}</div>
+      ${y.illnesses ? `<div class="warn-box">${icon("alert")}<span><b>أمراض / حالة صحية:</b> ${esc(y.illnesses)}</span></div>` : ""}
       ${segmented(
         "ytab",
         [
           ["attendance", "الحضور"],
           ["points", "النقط"],
           ["visits", "الافتقاد"],
+          ["confession", "الاعتراف"],
           ["info", "البيانات"],
         ],
         ui.ytab,
@@ -591,6 +593,7 @@
       attendance: attendancePane,
       points: pointsPane,
       visits: visitsPane,
+      confession: confessionPane,
       info: infoPane,
     })[ui.ytab](y, att);
     bindMonth();
@@ -603,7 +606,9 @@
         "att",
         att.map((a) => a.date),
       ),
-      list = att.filter((a) => month.match(a.date));
+      list = att.filter(
+        (a) => month.match(a.date) && (!a.confession || a.behavior || FIELDS.some(([k]) => a[k])),
+      );
     $("#pane").innerHTML =
       `<div class="card"><h3>تسجيل يوم</h3>${dateInput()}${toggles(y, ui.date)}${edit ? `<label>ملاحظات السلوك<input id="behavior" value="${esc(today.behavior)}"></label>` : ""}</div>
       <div class="card">${month.html}${
@@ -732,6 +737,23 @@
     );
   }
 
+  function confessionPane(y, att) {
+    const list = att.filter((a) => a.confession);
+    $("#pane").innerHTML = `<div class="card"><div class="info"><small>أب الاعتراف</small><span>${esc(y.confession_father || "غير مسجل")}</span></div>
+        <div class="info"><small>آخر اعتراف</small><span>${list.length ? niceDate(list[0].date) : "غير مسجل"}</span></div></div>
+      <form class="card" id="confess"><h3>تسجيل اعتراف</h3><label>التاريخ<input type="date" name="date" value="${C.ymd()}" max="${C.ymd()}" required></label><button class="btn">تسجيل</button></form>
+      <div class="card">${list.length ? table(["التاريخ", ""], list.map((a) => `<tr><th>${niceDate(a.date)}</th><td><button class="x" data-delc="${a.date}" aria-label="مسح">${icon("trash")}</button></td></tr>`).join("")) : empty("مفيش اعترافات مسجلة", "check")}</div>`;
+    $("#confess").onsubmit = (e) => {
+      e.preventDefault();
+      const { date } = formData(e.target);
+      dirty = false;
+      document.activeElement?.blur();
+      C.op("attendance.set", { youth_id: y.id, date, confession: true });
+      toast("الاعتراف اتسجل");
+    };
+    $$("[data-delc]").forEach((b) => (b.onclick = async () => (await ask("مسح", "هتمسح تسجيل الاعتراف ده؟", "مسح")) && C.op("attendance.set", { youth_id: y.id, date: b.dataset.delc, confession: false })));
+  }
+
   function infoPane(y) {
     const line = (label, value) =>
       value
@@ -742,7 +764,7 @@
         ? `<div class="info"><small>${label}</small><span dir="ltr">${esc(n)}</span><span class="note-actions">${contact(n)}</span></div>`
         : "";
     $("#pane").innerHTML =
-      `<div class="card">${tel("موبايل المخدوم", y.phone)}${tel("موبايل الأب", y.father_phone)}${tel("موبايل الأم", y.mother_phone)}${line("العنوان", y.address)}${line("تاريخ الميلاد", y.birthdate && niceDate(y.birthdate))}${line("المواهب", y.talent)}${line("ملاحظات", y.notes)}${line("أب الاعتراف", y.confession_father)}${line("أصدقاؤه المقربين", y.close_friends)}${line("شغل الأب", y.father_job)}${line("شغل الأم", y.mother_job)}${line("الإخوة", siblings(y).map((x) => x.name + (x.stage ? " — " + x.stage : "")).join("، "))}
+      `<div class="card">${tel("موبايل المخدوم", y.phone)}${tel("موبايل الأب", y.father_phone)}${tel("موبايل الأم", y.mother_phone)}${line("العنوان", y.address)}${line("تاريخ الميلاد", y.birthdate && niceDate(y.birthdate))}${line("رتبة الشموسية", y.deacon_rank)}${line("الأمراض", y.illnesses)}${line("المواهب", y.talent)}${line("ملاحظات", y.notes)}${line("أب الاعتراف", y.confession_father)}${line("أصدقاؤه المقربين", y.close_friends)}${line("شغل الأب", y.father_job)}${line("شغل الأم", y.mother_job)}${line("الإخوة", siblings(y).map((x) => x.name + (x.stage ? " — " + x.stage : "")).join("، "))}
       ${y.gps_location ? `<a class="btn ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${enc(y.gps_location)}">${icon("pin")} فتح الخريطة</a>` : ""}</div>
       ${C.isAdmin() ? `<button class="btn ghost warn" id="del">${icon("trash")} حذف المخدوم</button>` : ""}`;
     const del = $("#del");
@@ -801,12 +823,13 @@
     main.innerHTML = `<form>
       <div class="card"><h3>البيانات الأساسية</h3>${inp("name", "الاسم", "text", 'required maxlength="100"')}<label>المرحلة${gradeSelect("grade", y.grade)}</label>
       <label>الخادم المسؤول<select name="servant_id">${opt("", "غير محدد", y.servant_id)}${servants.map((u) => opt(u.id, u.name + (u.grade ? " — " + u.grade : ""), y.servant_id)).join("")}</select></label>${inp("birthdate", "تاريخ الميلاد", "date")}
+      <label>رتبة الشموسية<select name="deacon_rank">${opt("", "غير محدد", y.deacon_rank)}${RANKS.map((r) => opt(r, r, y.deacon_rank)).join("")}</select></label>
       <label>صورة<input type="file" id="photo" accept="image/*"></label></div>
       <div class="card"><h3>التواصل والعنوان</h3>${inp("phone", "موبايل المخدوم", "tel")}${inp("father_phone", "موبايل الأب", "tel")}${inp("mother_phone", "موبايل الأم", "tel")}
       ${inp("address", "العنوان")}${inp("gps_location", "موقع البيت GPS", "text", "readonly")}<button type="button" class="btn ghost" id="gps">${icon("pin")} خد الموقع الحالي</button></div>
       ${extended() ? `<div class="card"><h3>الأسرة والخدمة</h3>${inp("confession_father", "أب الاعتراف")}${inp("close_friends", "أصدقاؤه المقربين")}${inp("father_job", "شغل الأب")}${inp("mother_job", "شغل الأم")}
       <label>الإخوة</label><div id="siblings">${siblings(y).map(siblingRow).join("")}</div><button type="button" class="btn ghost" id="addsib">+ إضافة أخ أو أخت</button></div>` : ""}
-      <div class="card"><h3>معلومات إضافية</h3>${inp("talent", "المواهب")}${inp("notes", "ملاحظات")}</div>
+      <div class="card"><h3>معلومات إضافية</h3><label>الأمراض أو الحالة الصحية<input name="illnesses" value="${esc(y.illnesses)}" maxlength="500" placeholder="سيبها فاضية لو مفيش"></label>${inp("talent", "المواهب")}${inp("notes", "ملاحظات")}</div>
       <button class="btn save">حفظ</button></form>`;
     const bindSiblings = () => $$(".sib-del").forEach((b) => (b.onclick = () => { b.parentElement.remove(); dirty = true; }));
     bindSiblings();

@@ -1,5 +1,5 @@
 // غيّر الرقم مع كل تعديل في ملفات التطبيق عشان الموبايلات تحمل النسخة الجديدة
-const CACHE = "youth-v4";
+const CACHE = "youth-v5";
 const FILES = [
   "./",
   "index.html",

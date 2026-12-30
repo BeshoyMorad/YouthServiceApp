@@ -12,7 +12,7 @@ var TOKEN_DAYS = 90;
 var SCHEMA = {
   Users: ['id','name','phone','email','role','grade','active','salt','hash','ver','updated_at'],
   Youth: ['id','name','grade','servant_id','phone','father_phone','mother_phone','address','gps_location','birthdate','talent','notes','photo','created_by','created_at','deleted','updated_at',
-    'confession_father','close_friends','father_job','mother_job','siblings'],
+    'confession_father','close_friends','father_job','mother_job','siblings','deacon_rank','illnesses'],
   Attendance: ['id','youth_id','date','liturgy','meeting','communion','confession','behavior','by','updated_at'],
   Points: ['id','youth_id','amount','reason','date','by','deleted','updated_at'],
   Visits: ['id','youth_id','type','date','notes','by','deleted','updated_at'],
@@ -21,8 +21,8 @@ var SCHEMA = {
 var BOOLS = ['active','deleted','liturgy','meeting','communion','confession','prepared_lesson'];
 var NUMS = ['amount','ver','updated_at','created_at'];
 var YOUTH_FIELDS = ['name','grade','servant_id','phone','father_phone','mother_phone','address','gps_location','birthdate','talent','notes','photo',
-  'confession_father','close_friends','father_job','mother_job','siblings'];
-var API_VERSION = 2;
+  'confession_father','close_friends','father_job','mother_job','siblings','deacon_rank','illnesses'];
+var API_VERSION = 3;
 var MAX_LEN = { photo: 45000, siblings: 3000 };
 
 /* ---------- إعداد أول مرة ---------- */
