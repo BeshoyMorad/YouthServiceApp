@@ -1268,7 +1268,9 @@
     servantActions: () => "",
   };
 
-  C.init().then(() => {
+  // نستنى باقي ملفات الصفحات تتحمل قبل ما نرسم أي شاشة
+  const loaded = new Promise((ok) => addEventListener("DOMContentLoaded", ok, { once: true }));
+  Promise.all([C.init(), loaded]).then(() => {
     C.onChange(refresh);
     main.addEventListener("input", (e) => {
       if (e.target.closest("form")) dirty = true;
