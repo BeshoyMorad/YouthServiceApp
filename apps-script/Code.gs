@@ -11,7 +11,8 @@ var TOKEN_DAYS = 90;
 
 var SCHEMA = {
   Users: ['id','name','phone','email','role','grade','active','salt','hash','ver','updated_at'],
-  Youth: ['id','name','grade','servant_id','phone','father_phone','mother_phone','address','gps_location','birthdate','talent','notes','photo','created_by','created_at','deleted','updated_at'],
+  Youth: ['id','name','grade','servant_id','phone','father_phone','mother_phone','address','gps_location','birthdate','talent','notes','photo','created_by','created_at','deleted','updated_at',
+    'confession_father','close_friends','father_job','mother_job','siblings'],
   Attendance: ['id','youth_id','date','liturgy','meeting','communion','confession','behavior','by','updated_at'],
   Points: ['id','youth_id','amount','reason','date','by','deleted','updated_at'],
   Visits: ['id','youth_id','type','date','notes','by','deleted','updated_at'],
@@ -19,7 +20,10 @@ var SCHEMA = {
 };
 var BOOLS = ['active','deleted','liturgy','meeting','communion','confession','prepared_lesson'];
 var NUMS = ['amount','ver','updated_at','created_at'];
-var YOUTH_FIELDS = ['name','grade','servant_id','phone','father_phone','mother_phone','address','gps_location','birthdate','talent','notes','photo'];
+var YOUTH_FIELDS = ['name','grade','servant_id','phone','father_phone','mother_phone','address','gps_location','birthdate','talent','notes','photo',
+  'confession_father','close_friends','father_job','mother_job','siblings'];
+var API_VERSION = 2;
+var MAX_LEN = { photo: 45000, siblings: 3000 };
 
 /* ---------- إعداد أول مرة ---------- */
 function setup() {
@@ -55,10 +59,16 @@ function table_(name) {
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
   var values = sh.getDataRange().getValues();
   var head = values[0];
+  // لو الكود فيه أعمدة جديدة في الآخر، ضيف عناوينها تلقائياً
+  var cols = SCHEMA[name];
+  if (head.length < cols.length && head.join() === cols.slice(0, head.length).join()) {
+    sh.getRange(1, 1, 1, cols.length).setValues([cols]);
+    head = cols;
+  }
   var rows = [], index = {};
   for (var i = 1; i < values.length; i++) {
     var o = { _row: i + 1 };
-    for (var j = 0; j < head.length; j++) o[head[j]] = read_(head[j], values[i][j]);
+    for (var j = 0; j < head.length; j++) o[head[j]] = read_(head[j], j < values[i].length ? values[i][j] : '');
     if (!o.id) continue;
     rows.push(o);
     index[o.id] = o;
@@ -183,7 +193,7 @@ function sync_(req, me, users) {
       .map(function (r) { var o = {}; SCHEMA[n].forEach(function (k) { o[k] = r[k]; }); return o; });
   };
   var res = {
-    ok: true, results: results, serverTime: started,
+    ok: true, api: API_VERSION, results: results, serverTime: started,
     me: publicUser_(me, true),
     data: {
       users: users.rows.map(function (u) { return publicUser_(u, admin); }),
@@ -205,7 +215,7 @@ function canEdit_(me, youth) { return me.role === 'admin' || (!!me.grade && yout
 function isDate_(d) { return /^\d{4}-\d{2}-\d{2}$/.test(d); }
 function youthFields_(target, f) {
   YOUTH_FIELDS.forEach(function (k) {
-    if (f[k] !== undefined) target[k] = clean_(f[k], k === 'photo' ? 45000 : 500);
+    if (f[k] !== undefined) target[k] = clean_(f[k], MAX_LEN[k] || 500);
   });
   need_(target.name, 'الاسم مطلوب');
   need_(GRADES.indexOf(target.grade) >= 0, 'المرحلة غير صحيحة');
@@ -284,7 +294,7 @@ function apply_(op, me, get) {
       var yv = youth(clean_(d.youth_id, 80));
       need_(canEdit_(me, yv), 'المخدوم من مرحلة تانية');
       need_(id && isDate_(d.date), 'بيانات الافتقاد ناقصة');
-      get('Visits').save({ id: id, youth_id: yv.id, type: d.type === 'phone' ? 'phone' : 'home', date: d.date, notes: clean_(d.notes, 1000), by: me.id, deleted: false });
+      get('Visits').save({ id: id, youth_id: yv.id, type: ['home', 'phone', 'walk'].indexOf(d.type) >= 0 ? d.type : 'home', date: d.date, notes: clean_(d.notes, 1000), by: me.id, deleted: false });
       return;
     }
     case 'visit.delete': {

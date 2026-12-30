@@ -43,6 +43,26 @@
     ["meeting", "الاجتماع"],
   ];
   const ABSENT_WEEKS = 3;
+  const VISITS = { home: "زيارة منزلية", phone: "مكالمة", walk: "تمشية (عمل فردي)" };
+  const STAGES = [
+    "حضانة",
+    ...["أولى", "تانية", "تالتة", "رابعة", "خامسة", "سادسة"].map((n) => n + " ابتدائي"),
+    ...["أولى", "تانية", "تالتة"].map((n) => n + " إعدادي"),
+    ...["أولى", "تانية", "تالتة"].map((n) => n + " ثانوي"),
+    "شباب",
+  ];
+  /* الحقول الجديدة بتظهر بس بعد تحديث السيرفر، عشان ما تضيعش بيانات */
+  const extended = () => C.state.api >= 2;
+  const siblings = (y) => {
+    try {
+      const list = JSON.parse(y.siblings || "[]");
+      return Array.isArray(list) ? list : [];
+    } catch {
+      return [];
+    }
+  };
+  const siblingRow = (s = {}) =>
+    `<div class="sibling"><input class="sib-name" placeholder="الاسم" maxlength="60" value="${esc(s.name)}"><select class="sib-stage" aria-label="السنة الدراسية">${opt("", "السنة", s.stage)}${STAGES.map((g) => opt(g, g, s.stage)).join("")}</select><button type="button" class="x sib-del" aria-label="مسح">✕</button></div>`;
   let cleanup = null,
     dirty = false;
 
@@ -680,7 +700,7 @@
       ),
       list = all.filter((v) => month.match(v.date));
     $("#pane").innerHTML =
-      `${C.canEdit(y) ? `<form class="card" id="visit"><h3>تسجيل افتقاد</h3><select name="type">${opt("home", "زيارة منزلية", "home")}${opt("phone", "مكالمة", "")}</select><input name="notes" placeholder="ملاحظات" maxlength="800"><button class="btn">تسجيل بتاريخ النهارده</button></form>` : ""}
+      `${C.canEdit(y) ? `<form class="card" id="visit"><h3>تسجيل افتقاد</h3><select name="type">${Object.entries(VISITS).filter(([k]) => k !== "walk" || extended()).map(([k, l]) => opt(k, l, "home")).join("")}</select><input name="notes" placeholder="ملاحظات" maxlength="800"><button class="btn">تسجيل بتاريخ النهارده</button></form>` : ""}
       <div class="card">${month.html}${
         list.length
           ? table(
@@ -688,7 +708,7 @@
               list
                 .map(
                   (v) =>
-                    `<tr><th>${niceDate(v.date)}</th><td><span class="badge">${v.type === "phone" ? "مكالمة" : "زيارة"}</span></td><td class="wrap">${esc(v.notes)}</td><td>${esc(C.userName(v.by))}</td><td>${C.isAdmin() || v.by === C.me.id ? `<button class="x" data-delv="${esc(v.id)}" aria-label="مسح">${icon("trash")}</button>` : ""}</td></tr>`,
+                    `<tr><th>${niceDate(v.date)}</th><td><span class="badge">${esc(VISITS[v.type] || VISITS.home)}</span></td><td class="wrap">${esc(v.notes)}</td><td>${esc(C.userName(v.by))}</td><td>${C.isAdmin() || v.by === C.me.id ? `<button class="x" data-delv="${esc(v.id)}" aria-label="مسح">${icon("trash")}</button>` : ""}</td></tr>`,
                 )
                 .join(""),
             )
@@ -722,7 +742,7 @@
         ? `<div class="info"><small>${label}</small><span dir="ltr">${esc(n)}</span><span class="note-actions">${contact(n)}</span></div>`
         : "";
     $("#pane").innerHTML =
-      `<div class="card">${tel("موبايل المخدوم", y.phone)}${tel("موبايل الأب", y.father_phone)}${tel("موبايل الأم", y.mother_phone)}${line("العنوان", y.address)}${line("تاريخ الميلاد", y.birthdate && niceDate(y.birthdate))}${line("المواهب", y.talent)}${line("ملاحظات", y.notes)}
+      `<div class="card">${tel("موبايل المخدوم", y.phone)}${tel("موبايل الأب", y.father_phone)}${tel("موبايل الأم", y.mother_phone)}${line("العنوان", y.address)}${line("تاريخ الميلاد", y.birthdate && niceDate(y.birthdate))}${line("المواهب", y.talent)}${line("ملاحظات", y.notes)}${line("أب الاعتراف", y.confession_father)}${line("أصدقاؤه المقربين", y.close_friends)}${line("شغل الأب", y.father_job)}${line("شغل الأم", y.mother_job)}${line("الإخوة", siblings(y).map((x) => x.name + (x.stage ? " — " + x.stage : "")).join("، "))}
       ${y.gps_location ? `<a class="btn ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${enc(y.gps_location)}">${icon("pin")} فتح الخريطة</a>` : ""}</div>
       ${C.isAdmin() ? `<button class="btn ghost warn" id="del">${icon("trash")} حذف المخدوم</button>` : ""}`;
     const del = $("#del");
@@ -784,8 +804,13 @@
       <label>صورة<input type="file" id="photo" accept="image/*"></label></div>
       <div class="card"><h3>التواصل والعنوان</h3>${inp("phone", "موبايل المخدوم", "tel")}${inp("father_phone", "موبايل الأب", "tel")}${inp("mother_phone", "موبايل الأم", "tel")}
       ${inp("address", "العنوان")}${inp("gps_location", "موقع البيت GPS", "text", "readonly")}<button type="button" class="btn ghost" id="gps">${icon("pin")} خد الموقع الحالي</button></div>
+      ${extended() ? `<div class="card"><h3>الأسرة والخدمة</h3>${inp("confession_father", "أب الاعتراف")}${inp("close_friends", "أصدقاؤه المقربين")}${inp("father_job", "شغل الأب")}${inp("mother_job", "شغل الأم")}
+      <label>الإخوة</label><div id="siblings">${siblings(y).map(siblingRow).join("")}</div><button type="button" class="btn ghost" id="addsib">+ إضافة أخ أو أخت</button></div>` : ""}
       <div class="card"><h3>معلومات إضافية</h3>${inp("talent", "المواهب")}${inp("notes", "ملاحظات")}</div>
       <button class="btn save">حفظ</button></form>`;
+    const bindSiblings = () => $$(".sib-del").forEach((b) => (b.onclick = () => { b.parentElement.remove(); dirty = true; }));
+    bindSiblings();
+    if ($("#addsib")) $("#addsib").onclick = () => { $("#siblings").insertAdjacentHTML("beforeend", siblingRow()); dirty = true; bindSiblings(); };
     let photo;
     $("#photo").onchange = async (e) => {
       if (e.target.files[0]) {
@@ -807,6 +832,10 @@
     $("form").onsubmit = async (e) => {
       e.preventDefault();
       const f = formData(e.target);
+      if ($("#siblings")) {
+        const list = $$(".sibling").map((r) => ({ name: $(".sib-name", r).value.trim(), stage: $(".sib-stage", r).value })).filter((x) => x.name);
+        f.siblings = list.length ? JSON.stringify(list) : "";
+      }
       if (photo) f.photo = photo;
       f.name = f.name.trim();
       if (!f.name) return;

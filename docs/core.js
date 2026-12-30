@@ -176,6 +176,7 @@
         res.data[t].forEach((row) => (state.base[t][row.id] = row));
       });
       state.users = res.data.users;
+      state.api = res.api || 1;
       state.me = res.me;
       state.token = res.token;
       // هامش صغير عشان ما يفوتناش أي تعديل
