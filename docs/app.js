@@ -1177,9 +1177,11 @@
     ["cards", "كروت QR", "qr"],
     ["users", "الخدام", "users", true],
     ["reports", "تقارير الخدام", "doc", true],
+    ["sync", "المزامنة", "sync"],
+    ["account", "الحساب وتسجيل الخروج", "out"],
   ];
   const TITLES = {
-    home: "خدمة ثانوي",
+    home: "متابعة خدمة ثانوي",
     youth: "المخدومين",
     new: "مخدوم جديد",
     edit: "تعديل البيانات",
@@ -1201,6 +1203,7 @@
     const s = C.state,
       root = NAV.some((n) => n[0] === page) && !arg;
     $("#back").hidden = root;
+    $("#syncnow").hidden = !C.isAdmin();
     $("#title").textContent =
       page === "youth" && arg ? "صفحة المخدوم" : TITLES[page] || TITLES.home;
     const el = $("#status");
@@ -1286,6 +1289,16 @@
     main.addEventListener("input", (e) => {
       if (e.target.closest("form")) dirty = true;
     });
+    $("#syncnow").onclick = async (e) => {
+      const btn = e.currentTarget;
+      if (!navigator.onLine) return toast("مفيش نت", "err");
+      btn.disabled = true;
+      btn.classList.add("spin");
+      await C.sync(true);
+      btn.disabled = false;
+      btn.classList.remove("spin");
+      toast(C.lastError || "تمت المزامنة", C.lastError ? "err" : "ok");
+    };
     $("#back").onclick = () =>
       history.length > 1 ? history.back() : go("#/home");
     addEventListener("hashchange", () => {

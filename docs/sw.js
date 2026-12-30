@@ -1,5 +1,5 @@
 // غيّر الرقم مع كل تعديل في ملفات التطبيق عشان الموبايلات تحمل النسخة الجديدة
-const CACHE = "youth-v2";
+const CACHE = "youth-v3";
 const FILES = [
   "./",
   "index.html",
@@ -11,6 +11,8 @@ const FILES = [
   "vendor/qrcode.js",
   "manifest.webmanifest",
   "icons/icon-192.png",
+  "icons/favicon.png",
+  "icons/apple-touch-icon.png",
   "icons/icon-512.png",
 ];
 self.addEventListener("install", (e) =>

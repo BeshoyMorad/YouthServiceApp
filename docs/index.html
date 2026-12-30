@@ -12,16 +12,20 @@
     />
     <meta name="theme-color" content="#ffffff" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <title>خدمة ثانوي</title>
+    <title>متابعة خدمة ثانوي</title>
+    <meta name="apple-mobile-web-app-title" content="متابعة خدمة ثانوي" />
+    <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon.png" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
     <header id="top" hidden>
       <button id="back" aria-label="رجوع" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-      <b id="title">خدمة ثانوي</b>
+      <b id="title">متابعة خدمة ثانوي</b>
       <span id="status"></span>
+      <button id="syncnow" class="hbtn" aria-label="مزامنة دلوقتي" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-5L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4"/></svg></button>
+      <a class="hbtn" href="#/account" aria-label="الحساب وتسجيل الخروج"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.500 3.800-7 8-7s7.200 2.500 8 7"/></svg></a>
       <a id="bell" href="#/alerts" aria-label="التنبيهات"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg><i id="badge" hidden></i></a>
     </header>
     <main id="main"></main>
