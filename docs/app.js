@@ -18,6 +18,7 @@
   const enc = encodeURIComponent;
   const main = $("#main");
   const ui = {
+    pay: "all",
     tab: "mine",
     grade: "",
     sort: "name",
@@ -68,6 +69,7 @@
 
   /* ---------- أيقونات ---------- */
   const PATHS = {
+    flag: '<path d="M5 21V4M5 4h12l-2 4 2 4H5"/>',
     home: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
     users:
       '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.500-6s6 2 6.500 6"/><path d="M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2 .8 3.200 2.700 3.500 5.500"/>',
@@ -359,7 +361,7 @@
     main.innerHTML = `<div class="hero"><small>${dayName(C.ymd())}، ${niceDate(C.ymd())}</small><h2>أهلاً ${esc(me.name)}</h2><p>${C.isAdmin() ? "أمين الخدمة" : "خادم"}${me.grade ? " · " + esc(me.grade) : ""}</p></div>
       <div class="stats">${stat(all.length, "كل المخدومين", "users", "blue", "#/youth")}${stat(scope.length, C.isAdmin() ? "في الخدمة" : "أولادي", "star", "violet", "#/youth")}${stat(today, "اجتماع النهارده", "check", "green", "#/attendance")}${stat(absent.length, "متغيبين", "alert", "red", "#/alerts")}</div>
       ${section("الوصول السريع")}
-      <div class="tiles">${tile("#/scan", "scan", "Scan", "blue")}${tile("#/attendance", "check", "الحضور", "green")}${tile("#/new", "plus", "مخدوم جديد", "violet")}${tile("#/cards", "qr", "كروت QR", "pink")}${C.isAdmin() ? tile("#/users", "users", "الخدام", "blue") + tile("#/reports", "doc", "تقارير الخدام", "green") + tile("#/absent", "alert", "متابعة الخدام", "amber") : ""}${tile("#/alerts", "bell", "التنبيهات", "red")}</div>
+      <div class="tiles">${tile("#/scan", "scan", "Scan", "blue")}${tile("#/attendance", "check", "الحضور", "green")}${tile("#/new", "plus", "مخدوم جديد", "violet")}${tile("#/activities", "flag", "الأنشطة", "amber")}${tile("#/cards", "qr", "كروت QR", "pink")}${C.isAdmin() ? tile("#/users", "users", "الخدام", "blue") + tile("#/reports", "doc", "تقارير الخدام", "green") + tile("#/absent", "alert", "متابعة الخدام", "amber") : ""}${tile("#/alerts", "bell", "التنبيهات", "red")}</div>
       <div class="cols"><div>${section("محتاجين افتقاد", absent.length > 4 ? "#/alerts" : "")}${absent.slice(0, 4).map(noteCard).join("") || empty("مفيش متغيبين 👌", "check")}</div>
       <div>${section("أعياد ميلاد الأسبوع")}${birthdays.map(noteCard).join("") || empty("مفيش أعياد ميلاد الأسبوع ده", "cake")}</div></div>`;
   }
@@ -961,19 +963,17 @@
         b.classList.toggle("on", b.dataset.mode === v),
       );
     });
-    const video = $("#cam"),
-      canvas = document.createElement("canvas"),
+    cleanup = startCamera($("#cam"), (text) => onScanned(text));
+  }
+  /* يشغل الكاميرا ويقرا QR، ويرجع دالة الإيقاف */
+  function startCamera(video, onCode) {
+    const canvas = document.createElement("canvas"),
       g = canvas.getContext("2d", { willReadFrequently: true });
     let stream,
       timer,
       stopped = false,
       lastCode = "",
       lastAt = 0;
-    cleanup = () => {
-      stopped = true;
-      clearTimeout(timer);
-      stream?.getTracks().forEach((t) => t.stop());
-    };
     const tick = () => {
       if (stopped) return;
       if (video.videoWidth) {
@@ -981,18 +981,14 @@
         canvas.width = video.videoWidth * scale;
         canvas.height = video.videoHeight * scale;
         g.drawImage(video, 0, 0, canvas.width, canvas.height);
-        const found = jsQR(
-          g.getImageData(0, 0, canvas.width, canvas.height).data,
-          canvas.width,
-          canvas.height,
-        );
+        const found = jsQR(g.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
         if (found && (found.data !== lastCode || Date.now() - lastAt > 4000)) {
           lastCode = found.data;
           lastAt = Date.now();
-          onScanned(found.data);
+          onCode(found.data);
         }
       }
-      timer = setTimeout(tick, 150);
+      if (!stopped) timer = setTimeout(tick, 150);
     };
     navigator.mediaDevices
       ?.getUserMedia({ video: { facingMode: "environment" } })
@@ -1004,6 +1000,11 @@
         tick();
       })
       .catch(() => ($("#msg").textContent = "اسمح للتطبيق باستخدام الكاميرا"));
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      stream?.getTracks().forEach((t) => t.stop());
+    };
   }
   function onScanned(text) {
     const id = text.startsWith("YS1:") ? text.slice(4) : "";
@@ -1070,7 +1071,7 @@
   const item = (href, ic, title, text) =>
     `<a class="row" href="${href}"><span class="menu-ic">${icon(ic)}</span><span class="grow"><b>${title}</b><small>${text}</small></span></a>`;
   function moreView() {
-    main.innerHTML = `${section("الخدمة")}${item("#/cards", "qr", "كروت QR", "طباعة كروت المخدومين")}${item("#/alerts", "bell", "التنبيهات", "الغياب وأعياد الميلاد والتقارير")}
+    main.innerHTML = `${section("الخدمة")}${item("#/activities", "flag", "الأنشطة", "رحلات وكرنفال ومؤتمرات والأقساط")}${item("#/cards", "qr", "كروت QR", "طباعة كروت المخدومين")}${item("#/alerts", "bell", "التنبيهات", "الغياب وأعياد الميلاد والتقارير")}
       ${C.isAdmin() ? section("الإدارة") + item("#/users", "users", "الخدام", "إضافة وتعديل الحسابات") + item("#/reports", "doc", "تقارير الخدام", "تسجيل ومتابعة أسبوعية") + item("#/absent", "alert", "المتغيبين من الخدام", "الخدمة والتحضير والافتقاد") : ""}
       ${section("الحساب")}${item("#/sync", "sync", "المزامنة", C.state.outbox.length ? `${C.state.outbox.length} مستني الرفع` : "كل حاجة مرفوعة")}${item("#/account", "lock", "الحساب", "الباسورد وتسجيل الخروج")}`;
   }
@@ -1139,6 +1140,7 @@
   ];
   const SIDE = [
     ["alerts", "التنبيهات", "bell"],
+    ["activities", "الأنشطة", "flag"],
     ["cards", "كروت QR", "qr"],
     ["users", "الخدام", "users", true],
     ["reports", "تقارير الخدام", "doc", true],
@@ -1158,6 +1160,11 @@
     report: "تقرير الأسبوع",
     reports: "تقارير الخدام",
     absent: "المتغيبين من الخدام",
+    activities: "الأنشطة",
+    activity: "النشاط",
+    actform: "بيانات النشاط",
+    check: "فحص وإضافة",
+    participant: "الدفع",
     users: "الخدام",
     user: "بيانات الخادم",
     cards: "كروت QR",
@@ -1235,7 +1242,7 @@
     if (
       dirty ||
       $("#dialog").open ||
-      ["scan", "new", "edit", "user", "report", "cards"].includes(page)
+      ["scan", "new", "edit", "user", "report", "cards", "actform", "check"].includes(page)
     )
       return;
     if (
@@ -1252,7 +1259,7 @@
 
   window.UI = {
     C, $, $$, main, ui, esc, enc, icon, toast, ask, avatar, youthRow, empty, section, segmented, onSeg, stat, table, mark,
-    monthFilter, bindMonth, niceDate, weekStart, asDate, go, rows, formData, opt, gradeSelect, norm, contact, wa, route,
+    monthFilter, bindMonth, niceDate, weekStart, asDate, go, rows, formData, opt, gradeSelect, norm, contact, wa, route, startCamera,
     setDirty: (v) => (dirty = v),
     setCleanup: (fn) => (cleanup = fn),
     pages: {},

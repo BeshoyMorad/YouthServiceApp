@@ -2,7 +2,7 @@
 (function () {
   const GRADES = ["أولى ثانوي", "تانية ثانوي", "تالتة ثانوي"];
   const NEEDED_API = 3; // أقل نسخة سكريبت تقدر تستقبل بيانات التطبيق ده
-  const TABLES = ["youth", "attendance", "points", "visits", "reports", "special", "specialNotes"];
+  const TABLES = ["youth", "attendance", "points", "visits", "reports", "special", "specialNotes", "activities", "participants", "payments"];
   const FULL = ["special", "specialNotes", "reports"]; // السيرفر بيبعتهم كاملين كل مرة
   const empty = () => ({
     token: "",
@@ -110,6 +110,24 @@
         break;
       case "special.delete":
         if (v.specialNotes[d.id]) v.specialNotes[d.id] = { ...v.specialNotes[d.id], deleted: true };
+        break;
+      case "activity.save":
+        v.activities[d.id] = { created_by: me.id, ...v.activities[d.id], ...d };
+        break;
+      case "activity.delete":
+        if (v.activities[d.id]) v.activities[d.id] = { ...v.activities[d.id], deleted: true };
+        break;
+      case "participant.add":
+        v.participants[d.id] = { ...d, added_by: me.id, deleted: false };
+        break;
+      case "participant.delete":
+        if (v.participants[d.id]) v.participants[d.id] = { ...v.participants[d.id], deleted: true };
+        break;
+      case "payment.add":
+        v.payments[d.id] = { ...d, by: me.id, deleted: false };
+        break;
+      case "payment.delete":
+        if (v.payments[d.id]) v.payments[d.id] = { ...v.payments[d.id], deleted: true };
         break;
       case "user.save": {
         const { password, ...u } = d;

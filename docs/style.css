@@ -160,3 +160,4 @@ dialog canvas{max-width:100%;height:auto}
 .warn-box{display:flex;gap:10px;align-items:flex-start;background:#fdf0da;color:#7a4a00;border-radius:14px;padding:11px 12px;margin-bottom:12px}
 .log{display:flex;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}.log:last-child{border-bottom:0}.log p{white-space:pre-wrap;overflow-wrap:anywhere}
 .actions .btn{width:auto;margin:0;display:inline-flex;gap:6px;align-items:center}
+.btn.narrow{width:auto;padding:0 16px;align-self:flex-start;margin-top:3px}.pick{width:100%;font:inherit;text-align:start;cursor:pointer}

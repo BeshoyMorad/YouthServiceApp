@@ -12,6 +12,9 @@ var TOKEN_DAYS = 90;
 var SCHEMA = {
   Special: ['id','special_case','lords_brother','updated_at'],
   SpecialNotes: ['id','youth_id','date','text','by','deleted','updated_at'],
+  Activities: ['id','name','type','date','price','eval_from','liturgy_pct','meeting_pct','installments','deleted','created_by','updated_at'],
+  Participants: ['id','activity_id','youth_id','exception_reason','meeting_waived','added_by','deleted','updated_at'],
+  Payments: ['id','activity_id','youth_id','amount','date','by','deleted','updated_at'],
   Users: ['id','name','phone','email','role','grade','active','salt','hash','ver','updated_at'],
   Youth: ['id','name','grade','servant_id','phone','father_phone','mother_phone','address','gps_location','birthdate','talent','notes','photo','created_by','created_at','deleted','updated_at',
     'confession_father','close_friends','father_job','mother_job','siblings','deacon_rank','illnesses'],
@@ -21,8 +24,8 @@ var SCHEMA = {
   Reports: ['id','user_id','week_start','prepared_lesson','liturgy','communion','meeting','notes','updated_at',
     'servants_meeting','had_servants_meeting','absence_reason','meeting_absence_reason']
 };
-var BOOLS = ['active','deleted','liturgy','meeting','communion','confession','prepared_lesson','special_case','lords_brother','servants_meeting','had_servants_meeting'];
-var NUMS = ['amount','ver','updated_at','created_at'];
+var BOOLS = ['active','deleted','liturgy','meeting','communion','confession','prepared_lesson','special_case','lords_brother','servants_meeting','had_servants_meeting','installments','meeting_waived'];
+var NUMS = ['amount','price','liturgy_pct','meeting_pct','ver','updated_at','created_at'];
 var YOUTH_FIELDS = ['name','grade','servant_id','phone','father_phone','mother_phone','address','gps_location','birthdate','talent','notes','photo',
   'confession_father','close_friends','father_job','mother_job','siblings','deacon_rank','illnesses'];
 var API_VERSION = 3;
@@ -211,6 +214,9 @@ function sync_(req, me, users) {
       points: changed('Points'),
       visits: changed('Visits'),
       special: all('Special', function (r) { return mine(r.id); }),
+      activities: changed('Activities'),
+      participants: changed('Participants'),
+      payments: changed('Payments'),
       specialNotes: all('SpecialNotes', function (r) { return mine(r.youth_id); }),
       reports: admin ? all('Reports', function () { return true; }) : [],
     }
@@ -224,6 +230,27 @@ function sync_(req, me, users) {
 function need_(cond, msg) { if (!cond) throw new Error(msg || 'ليس لديك صلاحية'); }
 function canEdit_(me, youth) { return me.role === 'admin' || (!!me.grade && youth.grade === me.grade); }
 function canPrivate_(me, youth) { return me.role === 'admin' || (!!youth.servant_id && youth.servant_id === me.id); }
+function activity_(get, aid) {
+  var a = get('Activities').get(clean_(aid, 80));
+  need_(a && !a.deleted, 'النشاط غير موجود');
+  return a;
+}
+function paid_(get, aid, yid) {
+  return get('Payments').rows.reduce(function (s, p) { return !p.deleted && p.activity_id === aid && p.youth_id === yid ? s + p.amount : s; }, 0);
+}
+// نفس حسبة التطبيق: أيام حضور المخدوم على الأيام اللي اتسجل فيها حضور في الفترة
+function eligible_(get, a, yid, waived) {
+  var today = Utilities.formatDate(new Date(), SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(), 'yyyy-MM-dd');
+  var to = a.date < today ? a.date : today;
+  var list = get('Attendance').rows.filter(function (x) { return x.date >= a.eval_from && x.date <= to; });
+  var pct = function (kind) {
+    var days = {}, n = 0;
+    list.forEach(function (x) { if (x[kind]) { days[x.date] = 1; if (x.youth_id === yid) n++; } });
+    var total = Object.keys(days).length;
+    return total ? Math.round(n / total * 100) : 100;
+  };
+  return pct('liturgy') >= a.liturgy_pct && (waived || pct('meeting') >= a.meeting_pct);
+}
 function isDate_(d) { return /^\d{4}-\d{2}-\d{2}$/.test(d); }
 function youthFields_(target, f) {
   YOUTH_FIELDS.forEach(function (k) {
@@ -356,6 +383,71 @@ function apply_(op, me, get) {
       need_(canPrivate_(me, youth(note.youth_id)) && (admin || note.by === me.id));
       note.deleted = true;
       get('SpecialNotes').save(note);
+      return;
+    }
+    case 'activity.save': {
+      need_(admin, 'الأنشطة لأمين الخدمة بس');
+      need_(id && clean_(d.name) && isDate_(d.date) && isDate_(d.eval_from) && d.eval_from <= d.date, 'بيانات النشاط ناقصة');
+      var act = get('Activities').get(id) || { id: id, created_by: me.id, deleted: false };
+      act.name = clean_(d.name, 120);
+      act.type = clean_(d.type, 30);
+      act.date = d.date;
+      act.eval_from = d.eval_from;
+      act.price = Math.max(0, Number(d.price) || 0);
+      ['liturgy_pct', 'meeting_pct'].forEach(function (k) { act[k] = Math.min(100, Math.max(0, Number(d[k]) || 0)); });
+      act.installments = d.installments === true;
+      get('Activities').save(act);
+      return;
+    }
+    case 'activity.delete': {
+      need_(admin, 'الأنشطة لأمين الخدمة بس');
+      var ad = get('Activities').get(id);
+      need_(ad);
+      ad.deleted = true;
+      get('Activities').save(ad);
+      return;
+    }
+    case 'participant.add': {   // أي خادم يضيف المستوفي، والاستثناء للأمين
+      var aa = activity_(get, d.activity_id);
+      var yj = youth(clean_(d.youth_id, 80));
+      var pid = aa.id + '_' + yj.id;
+      var old = get('Participants').get(pid);
+      if (old && !old.deleted) return;
+      var waived = d.meeting_waived === true;
+      need_(!waived || (admin && yj.grade === GRADES[2]), 'استثناء الاجتماع لتالتة ثانوي ومن الأمين بس');
+      var reason = clean_(d.exception_reason, 200);
+      var ok = eligible_(get, aa, yj.id, waived);
+      need_(ok || (admin && reason), 'المخدوم مش مستوفي نسبة الانتظام');
+      get('Participants').save({ id: pid, activity_id: aa.id, youth_id: yj.id, exception_reason: ok ? '' : reason, meeting_waived: waived, added_by: me.id, deleted: false });
+      return;
+    }
+    case 'participant.delete': {
+      var pt = get('Participants').get(id);
+      need_(pt);
+      need_(admin || pt.added_by === me.id);
+      need_(!paid_(get, pt.activity_id, pt.youth_id), 'امسح الدفعات الأول');
+      pt.deleted = true;
+      get('Participants').save(pt);
+      return;
+    }
+    case 'payment.add': {       // أي خادم يسجل دفعة باسمه
+      if (get('Payments').get(id)) return;
+      var ap = activity_(get, d.activity_id);
+      var yid2 = clean_(d.youth_id, 80);
+      var pp = get('Participants').get(ap.id + '_' + yid2);
+      need_(pp && !pp.deleted, 'المخدوم مش مشترك في النشاط');
+      var amount = Number(d.amount);
+      need_(id && amount > 0 && isDate_(d.date), 'المبلغ غير صحيح');
+      need_(amount <= ap.price - paid_(get, ap.id, yid2) + 0.001, 'المبلغ أكبر من المتبقي (يمكن خادم تاني سجل الدفعة)');
+      get('Payments').save({ id: id, activity_id: ap.id, youth_id: yid2, amount: amount, date: d.date, by: me.id, deleted: false });
+      return;
+    }
+    case 'payment.delete': {
+      need_(admin, 'مسح الدفعات لأمين الخدمة بس');
+      var pm = get('Payments').get(id);
+      need_(pm);
+      pm.deleted = true;
+      get('Payments').save(pm);
       return;
     }
     case 'user.save': {
