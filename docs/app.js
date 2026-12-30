@@ -241,31 +241,12 @@
         text: "هتترفع أول ما النت يرجع",
         href: "#/sync",
       });
-    if (!C.data().reports[me.id + "_" + weekStart()])
-      list.push({
-        type: "report",
-        level: "blue",
-        ic: "doc",
-        title: "تقرير الأسبوع",
-        text: "لسه ما سجلتش تقريرك",
-        href: "#/report",
-      });
     if (C.isAdmin()) {
-      const missing = C.data().users.filter(
-        (u) =>
-          u.active !== false &&
-          u.role === "servant" &&
-          !C.data().reports[u.id + "_" + weekStart()],
-      );
-      if (missing.length)
-        list.push({
-          type: "report",
-          level: "amber",
-          ic: "doc",
-          title: `خدام لم يرسلوا التقرير: ${missing.length}`,
-          text: missing.map((u) => u.name).join("، "),
-          href: "#/reports",
-        });
+      const missing = C.data().users.filter((u) => u.active !== false && !C.data().reports[u.id + "_" + weekStart()]);
+      if (missing.length) list.push({ type: "report", level: "amber", ic: "doc", title: `تقارير خدام لم تسجل: ${missing.length}`, text: missing.map((u) => u.name).join("، "), href: "#/reports" });
+      const f = window.UI.followUp?.();
+      const need = f ? new Set([...f.service, ...f.meeting, ...f.prep, ...f.visits].map((x) => x.u.id)).size : 0;
+      if (need) list.push({ type: "report", level: "red", ic: "users", title: `خدام محتاجين متابعة: ${need}`, text: "غياب أو تحضير أو افتقاد", href: "#/absent" });
     }
     const week = [...Array(7)].map((_, i) =>
       C.ymd(new Date(Date.now() + i * 864e5)).slice(5),
@@ -326,7 +307,7 @@
         ["all", "الكل"],
         ["absent", "الغياب"],
         ["birthday", "أعياد"],
-        ["report", "التقارير"],
+        ...(C.isAdmin() ? [["report", "التقارير"]] : []),
         ["sync", "المزامنة"],
       ].map(([k, l]) => [k, `${l} <i>${count(k)}</i>`]),
       ui.filter,
@@ -376,7 +357,7 @@
     main.innerHTML = `<div class="hero"><small>${dayName(C.ymd())}، ${niceDate(C.ymd())}</small><h2>أهلاً ${esc(me.name)}</h2><p>${C.isAdmin() ? "أمين الخدمة" : "خادم"}${me.grade ? " · " + esc(me.grade) : ""}</p></div>
       <div class="stats">${stat(all.length, "كل المخدومين", "users", "blue", "#/youth")}${stat(scope.length, C.isAdmin() ? "في الخدمة" : "أولادي", "star", "violet", "#/youth")}${stat(today, "اجتماع النهارده", "check", "green", "#/attendance")}${stat(absent.length, "متغيبين", "alert", "red", "#/alerts")}</div>
       ${section("الوصول السريع")}
-      <div class="tiles">${tile("#/scan", "scan", "Scan", "blue")}${tile("#/attendance", "check", "الحضور", "green")}${tile("#/new", "plus", "مخدوم جديد", "violet")}${tile("#/report", "doc", "تقريري", "amber")}${tile("#/cards", "qr", "كروت QR", "pink")}${C.isAdmin() ? tile("#/users", "users", "الخدام", "blue") + tile("#/reports", "doc", "تقارير الخدام", "green") : ""}${tile("#/alerts", "bell", "التنبيهات", "red")}</div>
+      <div class="tiles">${tile("#/scan", "scan", "Scan", "blue")}${tile("#/attendance", "check", "الحضور", "green")}${tile("#/new", "plus", "مخدوم جديد", "violet")}${tile("#/cards", "qr", "كروت QR", "pink")}${C.isAdmin() ? tile("#/users", "users", "الخدام", "blue") + tile("#/reports", "doc", "تقارير الخدام", "green") + tile("#/absent", "alert", "متابعة الخدام", "amber") : ""}${tile("#/alerts", "bell", "التنبيهات", "red")}</div>
       <div class="cols"><div>${section("محتاجين افتقاد", absent.length > 4 ? "#/alerts" : "")}${absent.slice(0, 4).map(noteCard).join("") || empty("مفيش متغيبين 👌", "check")}</div>
       <div>${section("أعياد ميلاد الأسبوع")}${birthdays.map(noteCard).join("") || empty("مفيش أعياد ميلاد الأسبوع ده", "cake")}</div></div>`;
   }
@@ -1044,101 +1025,7 @@
   }
   window.onScanned = onScanned;
 
-  /* ---------- التقارير والخدام ---------- */
-  const reportTable = (list, month) =>
-    list.length
-      ? table(
-          ["أسبوع", ...REPORT.map((f) => f[1]), "ملاحظات"],
-          list
-            .map(
-              (r) =>
-                `<tr><th>${niceDate(r.week_start)}</th>${REPORT.map(([k]) => `<td>${mark(r[k])}</td>`).join("")}<td class="wrap">${esc(r.notes)}</td></tr>`,
-            )
-            .join(""),
-        )
-      : empty(
-          month.value === "all" ? "مفيش تقارير" : "مفيش تقارير في الشهر ده",
-          "doc",
-        );
-
-  function reportView(uid) {
-    const me =
-      (C.isAdmin() && C.data().users.find((u) => u.id === uid)) || C.me;
-    const ws = (me.id !== C.me.id && ui.week) || weekStart(),
-      r = C.data().reports[me.id + "_" + ws] || {};
-    const mine = rows("reports")
-      .filter((x) => x.user_id === me.id)
-      .sort((a, b) => b.week_start.localeCompare(a.week_start));
-    const month = monthFilter(
-      "rep",
-      mine.map((x) => x.week_start),
-    );
-    main.innerHTML = `<form class="card"><h3>${me.id !== C.me.id ? esc(me.name) + " · " : ""}أسبوع ${niceDate(ws)}</h3><div class="checks">${[
-      ["prepared_lesson", "حضرت الدرس"],
-      ["liturgy", "حضرت القداس"],
-      ["communion", "اتناولت"],
-      ["meeting", "حضرت الاجتماع"],
-    ]
-      .map(
-        ([k, l]) =>
-          `<label class="check"><input type="checkbox" name="${k}" ${r[k] ? "checked" : ""}><span>${l}</span></label>`,
-      )
-      .join("")}</div>
-      <label>ملاحظات<textarea name="notes" rows="3" maxlength="1500">${esc(r.notes)}</textarea></label><button class="btn">حفظ</button></form>
-      <div class="card"><h3>التقارير السابقة</h3>${month.html}${reportTable(
-        mine.filter((x) => month.match(x.week_start)),
-        month,
-      )}</div>`;
-    bindMonth();
-    $("form").onsubmit = async (e) => {
-      e.preventDefault();
-      const f = formData(e.target);
-      dirty = false;
-      await C.op("report.save", {
-        user_id: me.id,
-        week_start: ws,
-        notes: f.notes,
-        ...Object.fromEntries(REPORT.map(([k]) => [k, k in f])),
-      });
-      toast("التقرير اتحفظ");
-      go(me.id === C.me.id ? "#/home" : "#/reports");
-    };
-  }
-  function reportsView() {
-    if (!C.isAdmin()) return homeView();
-    const ws = ui.week || weekStart();
-    const servants = C.data().users.filter(
-      (u) => u.active !== false && u.role === "servant",
-    );
-    const sent = servants.filter(
-      (u) => C.data().reports[u.id + "_" + ws],
-    ).length;
-    main.innerHTML = `<label>الأسبوع (من السبت)<input type="date" id="week" value="${ws}"></label><p class="muted">أرسل التقرير ${sent} من ${servants.length}</p>${
-      servants.length
-        ? table(
-            [
-              "الخادم",
-              ...REPORT.map((f) => f[1]),
-              "أولاده",
-              "متغيبين",
-              "ملاحظات",
-            ],
-            servants
-              .map((u) => {
-                const r = C.data().reports[u.id + "_" + ws],
-                  mine = C.youth().filter((y) => y.servant_id === u.id);
-                return `<tr><th><a href="#/report/${enc(u.id)}">${esc(u.name)}</a><small>${esc(u.grade)}</small></th>${r ? REPORT.map(([k]) => `<td>${mark(r[k])}</td>`).join("") : `<td colspan="4"><span class="badge bad">لم يرسل</span></td>`}<td>${mine.length}</td><td>${C.absent(mine, ABSENT_WEEKS).length}</td><td class="wrap">${esc(r?.notes)}</td></tr>`;
-              })
-              .join(""),
-          )
-        : empty("لا يوجد خدام")
-    }`;
-    $("#week").onchange = (e) => {
-      ui.week = weekStart(asDate(e.target.value || weekStart()));
-      route();
-    };
-  }
-
+  /* ---------- الخدام ---------- */
   function usersView() {
     if (!C.isAdmin()) return homeView();
     main.innerHTML = `<div class="grid">${C.data()
@@ -1180,8 +1067,8 @@
   const item = (href, ic, title, text) =>
     `<a class="row" href="${href}"><span class="menu-ic">${icon(ic)}</span><span class="grow"><b>${title}</b><small>${text}</small></span></a>`;
   function moreView() {
-    main.innerHTML = `${section("الخدمة")}${item("#/report", "doc", "تقريري الأسبوعي", "تسجيل ومراجعة تقاريرك")}${item("#/cards", "qr", "كروت QR", "طباعة كروت المخدومين")}${item("#/alerts", "bell", "التنبيهات", "الغياب وأعياد الميلاد والتقارير")}
-      ${C.isAdmin() ? section("الإدارة") + item("#/users", "users", "الخدام", "إضافة وتعديل الحسابات") + item("#/reports", "doc", "تقارير الخدام", "متابعة أسبوعية") : ""}
+    main.innerHTML = `${section("الخدمة")}${item("#/cards", "qr", "كروت QR", "طباعة كروت المخدومين")}${item("#/alerts", "bell", "التنبيهات", "الغياب وأعياد الميلاد والتقارير")}
+      ${C.isAdmin() ? section("الإدارة") + item("#/users", "users", "الخدام", "إضافة وتعديل الحسابات") + item("#/reports", "doc", "تقارير الخدام", "تسجيل ومتابعة أسبوعية") + item("#/absent", "alert", "المتغيبين من الخدام", "الخدمة والتحضير والافتقاد") : ""}
       ${section("الحساب")}${item("#/sync", "sync", "المزامنة", C.state.outbox.length ? `${C.state.outbox.length} مستني الرفع` : "كل حاجة مرفوعة")}${item("#/account", "lock", "الحساب", "الباسورد وتسجيل الخروج")}`;
   }
   function syncView() {
@@ -1249,10 +1136,10 @@
   ];
   const SIDE = [
     ["alerts", "التنبيهات", "bell"],
-    ["report", "تقريري", "doc"],
     ["cards", "كروت QR", "qr"],
     ["users", "الخدام", "users", true],
     ["reports", "تقارير الخدام", "doc", true],
+    ["absent", "متابعة الخدام", "alert", true],
     ["sync", "المزامنة", "sync"],
     ["account", "الحساب وتسجيل الخروج", "out"],
   ];
@@ -1267,6 +1154,7 @@
     alerts: "التنبيهات",
     report: "تقرير الأسبوع",
     reports: "تقارير الخدام",
+    absent: "المتغيبين من الخدام",
     users: "الخدام",
     user: "بيانات الخادم",
     cards: "كروت QR",
@@ -1325,13 +1213,12 @@
         scan: scanView,
         cards: cardsView,
         alerts: alertsView,
-        report: () => reportView(id),
-        reports: reportsView,
         users: usersView,
         user: () => userForm(id),
         more: moreView,
         sync: syncView,
         account: accountView,
+        ...Object.fromEntries(Object.entries(window.UI.pages).map(([k, fn]) => [k, () => fn(id)])),
       })[page] || homeView
     )();
   }
@@ -1359,6 +1246,15 @@
     route();
     scrollTo(0, y);
   }
+
+  window.UI = {
+    C, $, $$, main, ui, esc, enc, icon, toast, ask, avatar, youthRow, empty, section, segmented, onSeg, stat, table, mark,
+    monthFilter, bindMonth, niceDate, weekStart, asDate, go, rows, formData, opt, gradeSelect, norm, contact, wa, route,
+    setDirty: (v) => (dirty = v),
+    setCleanup: (fn) => (cleanup = fn),
+    pages: {},
+    servantActions: () => "",
+  };
 
   C.init().then(() => {
     C.onChange(refresh);

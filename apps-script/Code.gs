@@ -18,9 +18,10 @@ var SCHEMA = {
   Attendance: ['id','youth_id','date','liturgy','meeting','communion','confession','behavior','by','updated_at'],
   Points: ['id','youth_id','amount','reason','date','by','deleted','updated_at'],
   Visits: ['id','youth_id','type','date','notes','by','deleted','updated_at'],
-  Reports: ['id','user_id','week_start','prepared_lesson','liturgy','communion','meeting','notes','updated_at']
+  Reports: ['id','user_id','week_start','prepared_lesson','liturgy','communion','meeting','notes','updated_at',
+    'servants_meeting','had_servants_meeting','absence_reason','meeting_absence_reason']
 };
-var BOOLS = ['active','deleted','liturgy','meeting','communion','confession','prepared_lesson','special_case','lords_brother'];
+var BOOLS = ['active','deleted','liturgy','meeting','communion','confession','prepared_lesson','special_case','lords_brother','servants_meeting','had_servants_meeting'];
 var NUMS = ['amount','ver','updated_at','created_at'];
 var YOUTH_FIELDS = ['name','grade','servant_id','phone','father_phone','mother_phone','address','gps_location','birthdate','talent','notes','photo',
   'confession_father','close_friends','father_job','mother_job','siblings','deacon_rank','illnesses'];
@@ -211,7 +212,7 @@ function sync_(req, me, users) {
       visits: changed('Visits'),
       special: all('Special', function (r) { return mine(r.id); }),
       specialNotes: all('SpecialNotes', function (r) { return mine(r.youth_id); }),
-      reports: changed('Reports', function (r) { return admin || r.user_id === me.id; })
+      reports: admin ? all('Reports', function () { return true; }) : [],
     }
   };
   // تغيير الباسورد بيلغي الجلسات القديمة، فنرجع token جديد لصاحب الطلب
@@ -318,15 +319,18 @@ function apply_(op, me, get) {
       get('Visits').save(v);
       return;
     }
-    case 'report.save': {
-      var uid = clean_(d.user_id, 80) || me.id;
-      need_(admin || uid === me.id);
+    case 'report.save': {   // الأمين بس هو اللي يسجل تقارير الخدام
+      need_(admin, 'تسجيل التقارير لأمين الخدمة بس');
+      var uid = clean_(d.user_id, 80);
+      need_(get('Users').get(uid), 'الخادم غير موجود');
       need_(isDate_(d.week_start), 'تاريخ غير صحيح');
-      get('Reports').save(Object.assign({ _row: (get('Reports').get(uid + '_' + d.week_start) || {})._row }, {
-        id: uid + '_' + d.week_start, user_id: uid, week_start: d.week_start,
-        prepared_lesson: d.prepared_lesson === true, liturgy: d.liturgy === true,
-        communion: d.communion === true, meeting: d.meeting === true, notes: clean_(d.notes, 2000)
-      }));
+      var rid = uid + '_' + d.week_start;
+      var rep = get('Reports').get(rid) || { id: rid, user_id: uid, week_start: d.week_start };
+      ['prepared_lesson', 'liturgy', 'communion', 'meeting', 'servants_meeting', 'had_servants_meeting'].forEach(function (k) { rep[k] = d[k] === true; });
+      rep.notes = clean_(d.notes, 2000);
+      rep.absence_reason = clean_(d.absence_reason);
+      rep.meeting_absence_reason = clean_(d.meeting_absence_reason);
+      get('Reports').save(rep);
       return;
     }
     case 'special.set': {
@@ -412,8 +416,8 @@ function weeklyReport() {
   var since = day(Date.now() - 7 * 864e5);
   var sent = {};
   table_('Reports').rows.forEach(function (r) { if (r.week_start >= since) sent[r.user_id] = true; });
-  var missing = users.filter(function (u) { return u.active && u.role === 'servant' && !sent[u.id]; });
-  lines.push('', 'خدام لم يرسلوا التقرير الأسبوعي: ' + (missing.map(function (u) { return u.name; }).join('، ') || 'لا يوجد'));
+  var missing = users.filter(function (u) { return u.active && !sent[u.id]; });
+  lines.push('', 'خدام لم يُسجل تقريرهم هذا الأسبوع: ' + (missing.map(function (u) { return u.name; }).join('، ') || 'لا يوجد'));
 
   var week = [];
   for (var i = 0; i < 7; i++) week.push(day(Date.now() + i * 864e5).slice(5));

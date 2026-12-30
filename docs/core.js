@@ -3,7 +3,7 @@
   const GRADES = ["أولى ثانوي", "تانية ثانوي", "تالتة ثانوي"];
   const NEEDED_API = 3; // أقل نسخة سكريبت تقدر تستقبل بيانات التطبيق ده
   const TABLES = ["youth", "attendance", "points", "visits", "reports", "special", "specialNotes"];
-  const FULL = ["special", "specialNotes"]; // السيرفر بيبعتهم كاملين كل مرة
+  const FULL = ["special", "specialNotes", "reports"]; // السيرفر بيبعتهم كاملين كل مرة
   const empty = () => ({
     token: "",
     me: null,
