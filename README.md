@@ -5,16 +5,7 @@
 ## تنظيم المشروع
 
 ```
-apps-script/            السيرفر (كل ملف يتعمل ملف Script بنفس الاسم في Apps Script)
-  Config.gs             الإعدادات وأعمدة الشيتات
-  Main.gs               الإعداد أول مرة واستقبال الطلبات
-  Database.gs           قراءة وكتابة الشيت
-  Auth.gs               الباسورد والدخول
-  Sync.gs               المزامنة والصلاحيات
-  Youth.gs              عمليات المخدومين
-  Servants.gs           تقارير وحسابات الخدام
-  Activities.gs         الأنشطة والأقساط
-  Jobs.gs               إيميل الأسبوع ونقل البيانات القديمة
+apps-script/Code.gs     السيرفر (ملف واحد يتنسخ في محرر Apps Script)
 
 docs/                   التطبيق (GitHub Pages)
   index.html  sw.js  config.js  manifest.webmanifest
@@ -37,7 +28,7 @@ docs/                   التطبيق (GitHub Pages)
 ### 1) السيرفر
 
 1. اعمل **Google Sheet جديد فاضي**، ومتعملهوش مشاركة "أي حد معاه اللينك".
-2. من `Extensions → Apps Script` اعمل ملف Script لكل ملف في `apps-script/` بنفس الاسم (من غير `.gs`، المحرر بيضيفها) والصق محتواه، وامسح أي كود تاني زي `Code.gs` القديم. بعدين احفظ.
+2. من `Extensions → Apps Script` الصق محتوى `apps-script/Code.gs` مكان الكود الموجود واحفظ.
 3. من `Project Settings` خلي الـ Time zone على `Africa/Cairo`.
 4. اختار الدالة `setup` واضغط `Run` ووافق على الصلاحيات.
 5. من `Execution log` انسخ الباسورد المؤقت لمستخدم `admin`.
@@ -71,7 +62,7 @@ docs/                   التطبيق (GitHub Pages)
 - الشيتات الجديدة (`Special`, `Activities`, ...) بتتعمل لوحدها مع أول مزامنة.
 - **بعد أي تعديل في `docs/`** (بما فيه `config.js`) غيّر رقم `CACHE` في `docs/sw.js`، وإلا الموبايلات هتفضل على النسخة القديمة.
 - **أي ملف جديد في `docs/`** لازم يتضاف في `FILES` جوه `sw.js`.
-- **بعد أي تعديل في `apps-script/`**: `Deploy → Manage deployments → Edit → New version` (اللينك بيفضل زي ما هو).
+- **بعد أي تعديل في `Code.gs`**: `Deploy → Manage deployments → Edit → New version` (اللينك بيفضل زي ما هو).
 - لو عدلت صف بإيدك في الشيت، اضغط في التطبيق `المزيد → تحميل كل البيانات من جديد`.
-- الإيميل الأسبوعي يوم السبت 9 الصبح (`REPORT_DAY` و `REPORT_HOUR` في `Config.gs`، وبعد تغييرهم شغّل `setup` تاني).
+- الإيميل الأسبوعي يوم السبت 9 الصبح (`REPORT_DAY` و `REPORT_HOUR` في أول `Code.gs`، وبعد تغييرهم شغّل `setup` تاني).
 - البيانات دي بيانات قُصَّر: كل خادم بحسابه، واللي يسيب الخدمة اوقف حسابه، والموبايل يكون عليه قفل شاشة.
