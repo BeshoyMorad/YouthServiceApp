@@ -163,3 +163,4 @@ dialog canvas{max-width:100%;height:auto}
 .btn.narrow{width:auto;padding:0 16px;align-self:flex-start;margin-top:3px}.pick{width:100%;font:inherit;text-align:start;cursor:pointer}
 .print-head{display:none}.actions{flex-wrap:wrap}
 @media print{.print-head{display:block;margin-bottom:8px}.table-wrap{overflow:visible;border-radius:0}table{font-size:10px}th,td{white-space:normal!important}tr{break-inside:avoid}#dialog{display:none}}
+.info>span.badge{flex:0 0 auto}
