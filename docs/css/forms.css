@@ -39,7 +39,7 @@ input[readonly]{background:var(--bg)}
 .round{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:14px;border:1px solid var(--line);background:#fff;color:var(--p);flex:none}
 .round.green{color:var(--green)}
 .card-head{display:flex;align-items:center;gap:10px;color:inherit}
-.toggles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 2px}
+.toggles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 2px}
 .toggles button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:8px 2px;font-size:13px;font-weight:600}
 .toggles button.on{background:var(--green);border-color:var(--green);color:#fff}
 .toggles button.on::before{content:"✓ "}
