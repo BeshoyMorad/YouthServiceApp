@@ -264,6 +264,7 @@
               ? "النهارده 🎉"
               : `يوم ${asDate(C.ymd().slice(0, 4) + "-" + y.birthdate.slice(5)).toLocaleDateString(locale, { day: "numeric", month: "long" })}`,
           href: "#/youth/" + enc(y.id),
+          yid: y.id,
           phone: y.phone,
         }),
       );
@@ -281,6 +282,7 @@
           : "لم يسجل له أي حضور اجتماع",
         sub: x.youth.grade,
         href: "#/youth/" + enc(x.youth.id),
+        yid: x.youth.id,
         phone: x.youth.phone || x.youth.father_phone || x.youth.mother_phone,
       });
     });
@@ -295,7 +297,7 @@
       ? `<a class="round" href="tel:${esc(n)}" aria-label="اتصال">${icon("phone")}</a><a class="round green" href="${wa(n)}" target="_blank" rel="noopener" aria-label="واتساب">${icon("chat")}</a>`
       : "";
   const noteCard = (a) =>
-    `<div class="note ${a.level}"><a class="note-main" href="${a.href}"><span class="note-ic">${icon(a.ic)}</span><span class="grow"><b>${esc(a.title)}</b><small>${esc(a.text)}</small>${a.sub ? `<span class="badge">${esc(a.sub)}</span>` : ""}</span></a>${a.phone ? `<span class="note-actions">${contact(a.phone)}</span>` : ""}</div>`;
+    `<div class="note ${a.level}"><a class="note-main" href="${a.href}"><span class="note-ic">${icon(a.ic)}</span><span class="grow"><b>${esc(a.title)}</b><small>${esc(a.text)}</small>${a.sub ? `<span class="badge">${esc(a.sub)}</span>` : ""}</span></a>${a.phone ? `<span class="note-actions">${a.yid ? `<a class="round" href="tel:${esc(a.phone)}" aria-label="اتصال">${icon("phone")}</a>${window.UI.msgButton(a.type, a.yid)}` : contact(a.phone)}</span>` : ""}</div>`;
 
   function alertsView() {
     const all = alerts(),
@@ -550,7 +552,8 @@
         .map((a) => a.date),
     ).size;
     main.innerHTML = `<div class="profile">${avatar(y, "lg")}<h2>${esc(y.name)}</h2><p>${esc(y.grade)} · الخادم: ${esc(y.servant_id ? C.userName(y.servant_id) : "غير محدد")}</p>
-        <div class="actions">${contact(y.phone)}<button class="round" id="qr" aria-label="عرض QR">${icon("qr")}</button>${edit ? `<a class="round" href="#/edit/${enc(id)}" aria-label="تعديل">${icon("edit")}</a>` : ""}</div></div>
+        <div class="actions">${contact(y.phone)}<button class="round" id="qr" aria-label="عرض QR">${icon("qr")}</button>${edit ? `<a class="round" href="#/edit/${enc(id)}" aria-label="تعديل">${icon("edit")}</a>` : ""}</div>
+        <div class="actions">${window.UI.msgButton("absent", id, "رسالة افتقاد")}${y.birthdate ? window.UI.msgButton("birthday", id, "تهنئة") : ""}</div></div>
       <div class="stats three">${stat(`<span class="big">${C.balance(id)}</span>`, "النقط", "star", "amber")}${stat(`${monthMeet}/${monthDays}`, "اجتماع الشهر", "check", "green")}${stat(last ? niceDate(last).replace(/ \d{4}$/, "") : "—", "آخر حضور", "bell", "blue")}</div>
       ${y.illnesses ? `<div class="warn-box">${icon("alert")}<span><b>أمراض / حالة صحية:</b> ${esc(y.illnesses)}</span></div>` : ""}
       ${segmented(
