@@ -12,6 +12,10 @@ label{display:block;margin-bottom:10px;font-size:13px;font-weight:600;color:var(
 input,select,textarea{display:block;width:100%;font:inherit;font-size:16px;color:var(--text);background:#fff;border:1.5px solid var(--line);border-radius:13px;padding:9px 12px;margin-top:3px;margin-bottom:8px;min-height:46px}
 input:focus,select:focus,textarea:focus{outline:0;border-color:var(--p);box-shadow:0 0 0 3px #3347c422}
 input[readonly]{background:var(--bg)}
+/* الآيفون بيدي خانة التاريخ عرض خاص بيها وبيخرجها بره الكارت */
+input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%}
+input[type=date]::-webkit-date-and-time-value{margin:0;min-height:1.5em;text-align:center}
+.pair>label{min-width:0}
 .checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px}
 .check{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:13px;padding:10px 12px;color:var(--text);margin:0 0 8px}
 .checks .check{margin:0}
@@ -47,6 +51,6 @@ input[readonly]{background:var(--bg)}
 .sibling{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:6px;align-items:center}
 .sibling .x{font-size:18px;margin-bottom:8px}
 .sibling select{padding-inline:6px}
-.actions .btn{width:auto;margin:0;display:inline-flex;gap:6px;align-items:center}
+.actions .btn{width:auto;margin:0;padding:0 16px;display:inline-flex;gap:6px;align-items:center}
 .btn.narrow{width:auto;padding:0 16px;align-self:flex-start;margin-top:3px}
 .pick{width:100%;font:inherit;text-align:start;cursor:pointer}
